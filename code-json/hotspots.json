@@ -1,0 +1,290 @@
+{
+  "0": [
+    {
+      "id": "hs-0-1",
+      "label": "ภูมิประเทศ ภาคตะวันออกเฉียงเหนือ",
+      "yaw": -76.82,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "ภูมิประเทศ ภาคตะวันออกเฉียงเหนือ",
+      "text": "รายละเอียด...",
+      "media": [
+        "info1.jpg"
+      ],
+      "model": null,
+      "audio": "audio1.wav"
+    },
+    {
+      "id": "hs-0-1772353791957",
+      "label": "ซากดึกดำบรรพ์ไดโนเสาร์",
+      "yaw": -117.2,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "",
+      "text": "",
+      "media": [
+        "IMG_20260226_103251.jpg",
+        "img/IMG-20260226-101709-1772357411058.jpg",
+        "img/image-2026-03-01-163449522-1772357689549.png"
+      ],
+      "model": null,
+      "audio": "download (5).wav"
+    },
+    {
+      "id": "hs-0-1772357017132",
+      "label": "ศิลปะถ้ำสกลนคร",
+      "yaw": 71.3,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "",
+      "text": "",
+      "media": [
+        "img/IMG-20260226-101635-1772356408793.jpg",
+        "img/IMG-20260226-103236-1772356408824.jpg",
+        "img/IMG-20260226-103235-1772356408853.jpg",
+        "img/IMG-20260226-103228-1772356408912.jpg",
+        "img/IMG-20260226-103223-1772356408953.jpg"
+      ],
+      "model": null,
+      "audio": "download (4).wav"
+    },
+    {
+      "id": "hs-0-1772358793606",
+      "label": "ห้องถัดไป",
+      "yaw": 121,
+      "pitch": 0,
+      "targetScene": "1",
+      "title": "",
+      "text": "",
+      "media": [],
+      "model": null,
+      "audio": ""
+    },
+    {
+      "id": "hs-0-1774465041677",
+      "label": "ออกจากห้อง (ยังไม่พร้อมใช้งาน)",
+      "yaw": 176.8,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "",
+      "text": "",
+      "media": [],
+      "model": null,
+      "audio": ""
+    },
+    {
+      "id": "hs-undefined-1779165739092",
+      "label": "Hotspot",
+      "yaw": -73.5,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "เครื่องปั้นดินเผา",
+      "text": "",
+      "media": [],
+      "model": {
+        "src": "models/หม้อมีจารแตก1-1779165733592.glb",
+        "format": "glb",
+        "sourceFormat": "obj",
+        "converted": true,
+        "mtl": "",
+        "resourcePath": ""
+      },
+      "audio": ""
+    },
+    {
+      "id": "hs-0-1779170923266",
+      "label": "Hotspot",
+      "yaw": 0,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "หม้อจากแตก",
+      "text": "",
+      "media": [],
+      "model": {
+        "src": "models/------------------------------------1-1779172612262/à¸«à¸¡à¹à¸­à¸¡à¸µà¸à¸²à¸£à¹à¸à¸1.obj",
+        "format": "obj",
+        "sourceFormat": "obj",
+        "converted": false,
+        "mtl": "models/------------------------------------1-1779172612262/à¸«à¸¡à¹à¸­à¸¡à¸µà¸à¸²à¸£à¹à¸à¸1.mtl",
+        "resourcePath": "models/------------------------------------1-1779172612262/"
+      },
+      "audio": ""
+    }
+  ],
+  "1": [
+    {
+      "id": "hs-1-1772354045460",
+      "label": "สกลนครสมัยรัตนโกสินร์ ยุคปฏิรูปประเทศ",
+      "yaw": 50.2,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "",
+      "text": "",
+      "media": [
+        "IMG_20260226_101855.jpg"
+      ],
+      "model": null,
+      "audio": ""
+    },
+    {
+      "id": "hs-1-1772354370968",
+      "label": "สกลนครสมัยวัฒนธรรมทราวดี",
+      "yaw": -36.9,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "",
+      "text": "",
+      "media": [
+        "IMG_20260226_101805.jpg"
+      ],
+      "model": null,
+      "audio": "download (2).wav"
+    },
+    {
+      "id": "hs-1-1772354485534",
+      "label": "แหลงโบราณคดีในสกลนคร",
+      "yaw": -150.5,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "",
+      "text": "",
+      "media": [
+        "IMG_20260226_101724.jpg"
+      ],
+      "model": null,
+      "audio": "download (3).wav"
+    },
+    {
+      "id": "hs-1-1772354606155",
+      "label": "ชิ้นงานจัดแสดง",
+      "yaw": -66.4,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "",
+      "text": "",
+      "media": [
+        "IMG_20260226_103649.jpg"
+      ],
+      "model": null,
+      "audio": ""
+    },
+    {
+      "id": "hs-1-1772358864989",
+      "label": "ไปต่อ",
+      "yaw": -25.5,
+      "pitch": 0,
+      "targetScene": "2",
+      "title": "",
+      "text": "",
+      "media": [],
+      "model": null,
+      "audio": ""
+    },
+    {
+      "id": "hs-1-1772384587016",
+      "label": "ประตู",
+      "yaw": 148.1,
+      "pitch": 0,
+      "targetScene": "0",
+      "title": "",
+      "text": "",
+      "media": [],
+      "model": null,
+      "audio": ""
+    }
+  ],
+  "2": [
+    {
+      "id": "hs-2-1772358937133",
+      "label": "ลอยสลักอักษรโบราณ",
+      "yaw": -12.5,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "",
+      "text": "",
+      "media": [
+        "img/IMG-20260226-103151-1772358922007.jpg"
+      ],
+      "model": null,
+      "audio": ""
+    },
+    {
+      "id": "hs-2-1772359047741",
+      "label": "ห้องถัดไป",
+      "yaw": 0.9,
+      "pitch": 0,
+      "targetScene": "3",
+      "title": "",
+      "text": "",
+      "media": [],
+      "model": null,
+      "audio": ""
+    },
+    {
+      "id": "hs-2-1774456295179",
+      "label": "กลับไป",
+      "yaw": 173.6,
+      "pitch": 0,
+      "targetScene": "0",
+      "title": "",
+      "text": "",
+      "media": [],
+      "model": null,
+      "audio": ""
+    }
+  ],
+  "3": [
+    {
+      "id": "hs-3-1774456340170",
+      "label": "กลับไป",
+      "yaw": -178.7,
+      "pitch": 0,
+      "targetScene": "2",
+      "title": "",
+      "text": "",
+      "media": [],
+      "model": null,
+      "audio": ""
+    }
+  ],
+  "4": [
+    {
+      "id": "hs-4-1779340328482",
+      "label": "Hotspot",
+      "yaw": 95.7,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "",
+      "text": "",
+      "media": [],
+      "model": {
+        "src": "models/-------------------------1779340324232/à¸à¸²à¸à¹à¸²à¸à¸à¸.obj",
+        "format": "obj",
+        "sourceFormat": "obj",
+        "converted": false,
+        "mtl": "models/-------------------------1779340324232/à¸à¸²à¸à¹à¸²à¸à¸à¸.mtl",
+        "resourcePath": "models/-------------------------1779340324232/"
+      },
+      "audio": ""
+    },
+    {
+      "id": "hs-4-1779340432606",
+      "label": "Hotspot",
+      "yaw": 89.4,
+      "pitch": 0,
+      "targetScene": null,
+      "title": "งาช้าง",
+      "text": "",
+      "media": [],
+      "model": {
+        "src": "models/Meshy_AI_Curved_Wooden_Artifac_0521051312_texture-1779340431041.glb",
+        "format": "glb",
+        "sourceFormat": "glb",
+        "converted": false,
+        "mtl": "",
+        "resourcePath": ""
+      },
+      "audio": ""
+    }
+  ]
+}

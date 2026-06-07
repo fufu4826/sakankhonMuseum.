@@ -1,0 +1,137 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>OBJ Texture Smoke</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three/build/three.module.js",
+      "three/addons/": "/vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <pre id="result">RUNNING</pre>
+  <script type="module">
+    import * as THREE from "three";
+    import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+    import { MTLLoader } from "three/addons/loaders/MTLLoader.js";
+
+    const result = document.getElementById("result");
+
+    function finish(status, detail) {
+      const payload = { status, ...detail };
+      result.textContent = JSON.stringify(payload);
+      document.title = `${status}_OBJ_TEXTURE_SMOKE`;
+      window.__OBJ_TEXTURE_SMOKE__ = payload;
+    }
+
+    function getTextureImageSize(texture) {
+      const image = texture && texture.image;
+      if (!image) return { width: 0, height: 0, src: "" };
+      return {
+        width: image.width || image.naturalWidth || 0,
+        height: image.height || image.naturalHeight || 0,
+        src: image.currentSrc || image.src || ""
+      };
+    }
+
+    async function waitForTextureImages(materials, timeoutMs = 10000) {
+      const started = performance.now();
+      while (performance.now() - started < timeoutMs) {
+        const maps = materials.map((material) => material && material.map).filter(Boolean);
+        const loadedMaps = maps.filter((map) => {
+          const size = getTextureImageSize(map);
+          return size.width > 0 && size.height > 0;
+        });
+        if (maps.length > 0 && loadedMaps.length === maps.length) return;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+    }
+
+    try {
+      const manager = new THREE.LoadingManager();
+      const failedAssets = [];
+      manager.onError = (url) => failedAssets.push(url);
+      manager.setURLModifier((url) => {
+        const normalizedUrl = String(url || "").replace(/\\/g, "/");
+        if (/\.(jpg|jpeg|png|webp)$/i.test(normalizedUrl)) {
+          return normalizedUrl.split("/").pop();
+        }
+        return normalizedUrl;
+      });
+
+      const mtlLoader = new MTLLoader(manager);
+      mtlLoader.setResourcePath("./");
+      if (typeof mtlLoader.setTexturePath === "function") {
+        mtlLoader.setTexturePath("./");
+      }
+      const materials = await mtlLoader.loadAsync("textured-smoke.mtl");
+      materials.preload();
+
+      const objLoader = new OBJLoader(manager);
+      objLoader.setMaterials(materials);
+      const object = await objLoader.loadAsync("textured-smoke.obj");
+
+      let meshCount = 0;
+      let materialCount = 0;
+      let mappedMaterialCount = 0;
+      let texturedMaterialCount = 0;
+      const textureImages = [];
+      const meshMaterials = [];
+
+      object.traverse((child) => {
+        if (!child.isMesh) return;
+        meshCount += 1;
+        const childMaterials = Array.isArray(child.material) ? child.material : [child.material];
+        for (const material of childMaterials) {
+          if (!material) continue;
+          meshMaterials.push(material);
+        }
+      });
+
+      await waitForTextureImages(meshMaterials);
+
+      for (const material of meshMaterials) {
+          materialCount += 1;
+          if (material.map) {
+            mappedMaterialCount += 1;
+            const size = getTextureImageSize(material.map);
+            textureImages.push(size);
+          }
+          if (material.map) {
+            const size = getTextureImageSize(material.map);
+            if (size.width > 0 && size.height > 0) {
+            texturedMaterialCount += 1;
+            }
+          }
+      }
+
+      const ok =
+        meshCount > 0 &&
+        materialCount > 0 &&
+        mappedMaterialCount > 0 &&
+        texturedMaterialCount > 0 &&
+        textureImages.every((image) => image.width > 0 && image.height > 0) &&
+        failedAssets.length === 0;
+
+      finish(ok ? "PASS" : "FAIL", {
+        threeRevision: THREE.REVISION,
+        meshCount,
+        materialCount,
+        mappedMaterialCount,
+        texturedMaterialCount,
+        textureImages,
+        failedAssets
+      });
+    } catch (error) {
+      finish("FAIL", {
+        message: error && error.message ? error.message : String(error),
+        stack: error && error.stack ? error.stack : ""
+      });
+    }
+  </script>
+</body>
+</html>

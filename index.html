@@ -1,0 +1,1250 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>พิพิธภัณฑ์ออนไลน์ 360°</title>
+
+  <style>
+    :root{
+      --panel: rgba(10,14,20,.78);
+      --line: rgba(255,255,255,.16);
+      --txt: #f3f6fb;
+      --muted:#b7c0cf;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #000;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      color: var(--txt);
+    }
+    #app { width: 100%; height: 100%; position: relative; }
+    canvas{ display:block; }
+
+    .topbar{
+      position:absolute; z-index:20; top:12px; left:12px; right:12px;
+      display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+      padding:10px; border-radius:12px; background:var(--panel);
+      border:1px solid var(--line); backdrop-filter: blur(6px);
+    }
+    .title{ font-weight:700; font-size:15px; margin-right:8px; white-space:nowrap; }
+    .scene-select{
+      min-width:260px; max-width:460px; width: 42vw; height:36px;
+      border-radius:10px; border:1px solid var(--line);
+      background:#111722; color:var(--txt); padding:0 10px; outline:none;
+    }
+    .chip{
+      border:1px solid var(--line); background:#111722; color:var(--txt);
+      border-radius:10px; padding:8px 10px; font-size:13px; cursor:pointer;
+    }
+    .chip:hover{ border-color: rgba(255,255,255,.3); }
+    .status{ margin-left:auto; color:var(--muted); font-size:13px; white-space:nowrap; }
+
+    .hud{
+      position:absolute; left:12px; bottom:12px; z-index:10;
+      color:#fff; background:rgba(0,0,0,.45); border:1px solid rgba(255,255,255,.18);
+      padding:8px 10px; border-radius:10px; font-size:13px; line-height:1.4;
+      backdrop-filter: blur(4px); user-select:none; max-width:min(92vw,680px); white-space:pre-line;
+    }
+
+    .loading{
+      position:absolute; inset:0; z-index:30; display:none; place-items:center;
+      background:rgba(0,0,0,.35); backdrop-filter: blur(2px);
+    }
+    .loading.show{ display:grid; }
+    .loader-box{
+      padding:12px 14px; border-radius:12px; border:1px solid var(--line);
+      background:var(--panel); color:#fff; font-size:14px;
+    }
+
+    /* hotspots */
+    #hotspotLayer{
+      position:absolute;
+      inset:0;
+      z-index:15;
+      pointer-events:none;
+    }
+    .hotspot-btn{
+      position:absolute;
+      width:34px;
+      height:34px;
+      border-radius:999px;
+      border:2px solid rgba(255,255,255,.9);
+      background: rgba(77,163,255,.22);
+      box-shadow: 0 0 0 6px rgba(77,163,255,.10);
+      transform: translate(-50%, -50%);
+      cursor:pointer;
+      pointer-events:auto;
+      display:grid;
+      place-items:center;
+      color:#fff;
+      font-weight:700;
+      user-select:none;
+      transition: transform .12s ease;
+    }
+    .hotspot-btn:hover{ transform: translate(-50%, -50%) scale(1.08); }
+    .hotspot-btn.hidden{ display:none; }
+    .hotspot-label{
+      position:absolute;
+      left:50%;
+      top:40px;
+      transform:translateX(-50%);
+      white-space:nowrap;
+      background: rgba(0,0,0,.65);
+      border:1px solid rgba(255,255,255,.2);
+      border-radius:8px;
+      padding:3px 8px;
+      font-size:12px;
+      pointer-events:none;
+      opacity:0;
+      transition:opacity .12s ease;
+    }
+    .hotspot-btn:hover .hotspot-label{ opacity:1; }
+
+    /* popup */
+    .popup{
+      position:absolute;
+      z-index:40;
+      inset:0;
+      display:none;
+      place-items:center;
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(3px);
+      padding:16px;
+    }
+    .popup.show{ display:grid; }
+    .popup-card{
+      width:min(920px, 96vw);
+      max-height:90vh;
+      overflow:auto;
+      border-radius:14px;
+      border:1px solid var(--line);
+      background: rgba(10,14,20,.95);
+      box-shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+    .popup-head{
+      display:flex; align-items:center; gap:10px;
+      padding:12px 14px; border-bottom:1px solid var(--line);
+      position:sticky; top:0;
+      background: rgba(10,14,20,.98);
+      z-index:1;
+    }
+    .popup-title{ font-weight:700; flex:1; }
+    .popup-close{
+      border:1px solid var(--line);
+      background:#111722;
+      color:#fff;
+      border-radius:10px;
+      padding:7px 10px;
+      cursor:pointer;
+    }
+    .popup-body{
+      padding:14px;
+      display:grid;
+      gap:12px;
+    }
+    
+    /* Image Zoom Controls */
+    .popup-img-wrap {
+      position: relative;
+      width: 100%;
+      height: 50vh; 
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: #05070a;
+      overflow: hidden; 
+      display: none; 
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+    }
+    .popup-img, .popup-video {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      will-change: transform;
+    }
+    .popup-img {
+      cursor: grab;
+      transform-origin: center center;
+    }
+    .popup-img:active {
+      cursor: grabbing;
+    }
+    .zoom-hint {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      background: rgba(0,0,0,0.65);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #fff;
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+
+    /* Gallery Thumbnails */
+    .popup-gallery {
+      display: none;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 10px 0 4px 0;
+      margin-top: 5px;
+      border-top: 1px solid var(--line);
+    }
+    .gallery-thumb {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      overflow: hidden;
+      cursor: pointer;
+      position: relative;
+      opacity: 0.6;
+      transition: all 0.2s;
+      background: #000;
+    }
+    .gallery-thumb:hover, .gallery-thumb.active {
+      opacity: 1;
+      border-color: var(--accent);
+    }
+    .play-icon {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(0,0,0,0.4);
+      color: white;
+      font-size: 20px;
+      pointer-events: none;
+    }
+
+    .model-panel {
+      display: none;
+      gap: 10px;
+      margin-top: 10px;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+    }
+    .model-frame {
+      width: 100%;
+      height: 52vh;
+      min-height: 320px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.12);
+      background: #05070a;
+    }
+    model-viewer {
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at top, rgba(255,255,255,.08), transparent 42%), #05070a;
+      --poster-color: transparent;
+      --progress-bar-color: #4da3ff;
+      --progress-mask: rgba(255,255,255,.14);
+    }
+    .obj-viewer {
+      width: 100%;
+      height: 100%;
+      display: none;
+      position: relative;
+      background: radial-gradient(circle at top, rgba(255,255,255,.08), transparent 42%), #05070a;
+    }
+    .obj-viewer canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .model-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .model-chip {
+      border: 1px solid var(--line);
+      background: #111722;
+      color: var(--txt);
+      border-radius: 999px;
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    .popup-text{ line-height:1.6; white-space:pre-wrap; }
+    .popup-audio{ width:100%; }
+
+    @media (max-width: 900px){
+      .scene-select{ width:100%; max-width:100%; min-width:180px; }
+      .status{ width:100%; margin-left:0; }
+      .hotspot-btn{ width:30px; height:30px; font-size:13px; }
+    }
+  </style>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/vendor/three2/build/three.module.js",
+      "three/addons/": "/vendor/three2/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="/vendor/model-viewer2/model-viewer.min.js"></script>
+</head>
+
+<body>
+  <div id="app">
+    <div class="topbar">
+      <div class="title">พิพิธภัณฑ์ออนไลน์ 360°</div>
+      <button class="chip" id="prevBtn">◀ ก่อนหน้า</button>
+      <select class="scene-select" id="sceneSelect"></select>
+      <button class="chip" id="nextBtn">ถัดไป ▶</button>
+      <button class="chip" id="autoBtn">Auto-Rotate: ปิด</button>
+      <button class="chip" id="fullscreenBtn">Fullscreen</button>
+      <div class="status" id="statusText">กำลังโหลด...</div>
+    </div>
+
+    <div class="hud" id="hud">ลากเมาส์เพื่อหมุนซ้าย-ขวา • กดจุดบนภาพเพื่อดูข้อมูล</div>
+
+    <div id="hotspotLayer"></div>
+
+    <div class="loading" id="loading">
+      <div class="loader-box">กำลังโหลดห้องจัดแสดง…</div>
+    </div>
+
+    <div class="popup" id="popup">
+      <div class="popup-card">
+        <div class="popup-head">
+          <div class="popup-title" id="popupTitle">ข้อมูลจุดแสดง</div>
+          <button class="popup-close" id="popupClose">ปิด ✕</button>
+        </div>
+        <div class="popup-body">
+          <div id="popupImageWrap" class="popup-img-wrap">
+             <img id="popupImage" class="popup-img" alt="" />
+             <video id="popupVideo" class="popup-video" controls style="display:none;"></video>
+             <div class="zoom-hint" id="zoomHint">🔍 ซูม: เลื่อนลูกกลิ้งหรือจีบนิ้ว</div>
+          </div>
+          
+          <div id="popupGallery" class="popup-gallery"></div>
+
+          <div id="modelPanel" class="model-panel">
+            <div class="model-meta">
+              <div class="model-chip" id="modelMetaText">3D Model</div>
+            </div>
+            <div class="model-frame">
+              <model-viewer
+                id="popupModelViewer"
+                src=""
+                ar
+                ar-modes="scene-viewer quick-look webxr"
+                camera-controls
+                touch-action="pan-y"
+                shadow-intensity="1"
+                auto-rotate
+                exposure="1"
+                interaction-prompt="auto">
+                <button slot="ar-button" class="chip" id="arLaunchBtn" style="position:absolute; left:12px; bottom:12px;">ดูแบบ AR</button>
+              </model-viewer>
+              <div id="popupObjViewer" class="obj-viewer"></div>
+            </div>
+          </div>
+          
+          <div id="popupText" class="popup-text" style="display:none;"></div>
+          <audio id="popupAudio" class="popup-audio" controls style="display:none;"></audio>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+    import { MTLLoader } from "three/addons/loaders/MTLLoader.js";
+
+    // ✅ รายชื่อห้อง
+    const RAW_SCENES = [
+      { title:"โถงจัดแสดงหลัก", file:"room1.jpg" },
+      { title:"ห้องจัดแสดง 1", file:"room2.jpg" },
+      { title:"ห้องจัดแสดง 2", file:"room3.jpg" },
+      { title:"ห้องจัดแสดง 3", file:"room4.jpg" },
+      { title:"ห้องจัดแสดง 4", file:"room5.jpg" },
+      { title:"ห้องจัดแสดง 5", file:"room6.jpg" },
+      { title:"ห้องจัดแสดง 6", file:"room7.jpg" },
+      { title:"ห้องจัดแสดง 7", file:"room8.jpg" },
+      { title:"ห้องจัดแสดง 8", file:"room9.jpg" },
+      { title:"ห้องจัดแสดง 9", file:"room10.jpg" },
+      { title:"ห้องจัดแสดง 10", file:"room11.jpg" },
+      { title:"ห้องจัดแสดง 11", file:"room12.jpg" },
+      { title:"ห้องจัดแสดง 12", file:"room13.jpg" },
+      { title:"ห้องจัดแสดง 13", file:"room14.jpg" }
+    ];
+
+    // DOM
+    const container = document.getElementById("app");
+    const hud = document.getElementById("hud");
+    const statusText = document.getElementById("statusText");
+    const sceneSelect = document.getElementById("sceneSelect");
+    const loadingEl = document.getElementById("loading");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const autoBtn = document.getElementById("autoBtn");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+    const hotspotLayer = document.getElementById("hotspotLayer");
+
+    const popup = document.getElementById("popup");
+    const popupTitle = document.getElementById("popupTitle");
+    const popupClose = document.getElementById("popupClose");
+    
+    const popupImageWrap = document.getElementById("popupImageWrap");
+    const popupImage = document.getElementById("popupImage");
+    const popupVideo = document.getElementById("popupVideo");
+    const zoomHint = document.getElementById("zoomHint");
+    const popupGallery = document.getElementById("popupGallery");
+    const modelPanel = document.getElementById("modelPanel");
+    const popupModelViewer = document.getElementById("popupModelViewer");
+    const popupObjViewer = document.getElementById("popupObjViewer");
+    const modelMetaText = document.getElementById("modelMetaText");
+    
+    const popupText = document.getElementById("popupText");
+    const popupAudio = document.getElementById("popupAudio");
+
+    // helpers
+    const clamp = (v,min,max)=>Math.max(min,Math.min(max,v));
+    const degToRad = d => d * Math.PI / 180;
+    const normalizeYaw = (y)=>{ while(y>180)y-=360; while(y<-180)y+=360; return y; };
+
+    function setStatus(t){ statusText.textContent = t; }
+    function setLoading(show){ loadingEl.classList.toggle("show", !!show); }
+    function setHUD(lines){ hud.textContent = Array.isArray(lines) ? lines.join("\n") : String(lines); }
+
+    // API load
+    async function apiGet(url){
+      const res = await fetch(url, { cache:"no-store" });
+      if (!res.ok) throw new Error(`GET ${url} failed`);
+      return res.json();
+    }
+
+    function loadImage(url){
+      return new Promise((resolve,reject)=>{
+        const img = new Image();
+        img.onload = ()=>resolve(img);
+        img.onerror = ()=>reject(new Error("โหลดภาพไม่สำเร็จ: " + url));
+        img.src = encodeURI(url);
+      });
+    }
+
+    async function fileExists(url){
+      try { await loadImage(url); return true; } catch { return false; }
+    }
+
+    function resizeForGPU(img, maxTex){
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      const safeMax = Math.max(1024, Math.floor(maxTex * 0.95));
+      let scale = 1;
+      if (w > safeMax || h > safeMax) scale = Math.min(safeMax/w, safeMax/h);
+      const outW = Math.max(1, Math.floor(w*scale));
+      const outH = Math.max(1, Math.floor(h*scale));
+      if (scale === 1) return { source: img, width:w, height:h };
+
+      const c = document.createElement("canvas");
+      c.width = outW; c.height = outH;
+      const ctx = c.getContext("2d",{alpha:false});
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img,0,0,outW,outH);
+      return { source:c, width:outW, height:outH };
+    }
+
+    // ==============
+    // Runtime State
+    // ==============
+    let SETTINGS = null;
+    let HOTSPOTS = null;
+
+    let renderer, scene, camera, controls;
+    let SCENES = [];
+    let currentIndex = 0;
+    let mesh = null;
+    let currentTexture = null;
+    let currentMode = "sphere";
+    let hotspotElements = [];
+    let popupModelRenderer = null;
+    let popupModelScene = null;
+    let popupModelCamera = null;
+    let popupModelControls = null;
+    let popupModelObject = null;
+
+    function applyYaw(yawRaw){
+      let y = Number(yawRaw || 0);
+      if (SETTINGS.hotspot.invertYaw) y = -y;
+      y += Number(SETTINGS.hotspot.yawOffset || 0);
+      return normalizeYaw(y);
+    }
+
+    function hotspotWorldPosition(yawDeg, pitchDeg, radius){
+      const yaw = degToRad(yawDeg);
+      const pitch = degToRad(pitchDeg);
+      const x = radius * Math.sin(yaw) * Math.cos(pitch);
+      const y = radius * Math.sin(pitch);
+      const z = -radius * Math.cos(yaw) * Math.cos(pitch);
+      return new THREE.Vector3(x,y,z);
+    }
+
+    function worldToScreen(vec3){
+      const p = vec3.clone().project(camera);
+      return {
+        x: (p.x*0.5 + 0.5) * container.clientWidth,
+        y: (-p.y*0.5 + 0.5) * container.clientHeight,
+        ndcZ: p.z
+      };
+    }
+
+    function createGeometryByMode(ratio){
+      const mode = SETTINGS.pano.mode;
+      const useSphere = (mode === "sphere") || (mode === "auto" && ratio >= 1.85 && ratio <= 2.15);
+
+      if (useSphere){
+        currentMode = "sphere";
+        const s = SETTINGS.pano.sphere;
+        const g = new THREE.SphereGeometry(s.radius, s.widthSegments, s.heightSegments);
+        g.scale(-1,1,1);
+        return g;
+      } else {
+        currentMode = "cylinder";
+        const c = SETTINGS.pano.cylinder;
+        const g = new THREE.CylinderGeometry(c.radius, c.radius, c.height, c.radialSegments, 1, true);
+        g.scale(-1,1,1);
+        return g;
+      }
+    }
+
+    // ==============
+    // Hotspot UI
+    // ==============
+    function clearHotspots(){
+      hotspotElements.forEach(el => el.remove());
+      hotspotElements = [];
+    }
+
+    function rebuildHotspots(){
+      clearHotspots();
+      const roomId = SCENES[currentIndex]?.id;
+      const list = roomId !== undefined ? (HOTSPOTS[String(roomId)] || []) : [];
+      
+      list.forEach((hs, idx)=>{
+        const isPortal = (hs.targetScene !== undefined && hs.targetScene !== null && hs.targetScene !== "none");
+
+        const btn = document.createElement("button");
+        btn.className = "hotspot-btn";
+        btn.type = "button";
+        
+        // ถ้าเป็นจุดวาร์ป เปลี่ยนไอคอนและสีปุ่ม
+        if (isPortal) {
+          btn.textContent = "🚪";
+          btn.style.background = "rgba(52, 211, 153, 0.4)";
+          btn.style.borderColor = "rgba(52, 211, 153, 0.9)";
+          btn.style.boxShadow = "0 0 0 6px rgba(52, 211, 153, 0.15)";
+        } else {
+          btn.textContent = "i";
+        }
+
+        const label = document.createElement("div");
+        label.className = "hotspot-label";
+        label.textContent = hs.label || `จุด ${idx+1}`;
+        btn.appendChild(label);
+
+        // ระบบคลิกแยกประเภท Hotspot
+        btn.addEventListener("click", (e)=>{
+          e.stopPropagation();
+          if (isPortal) {
+              const targetIndex = SCENES.findIndex(scene => String(scene.id) === String(hs.targetScene));
+              if (targetIndex >= 0) loadScene(targetIndex); // วาร์ปไปห้องเป้าหมาย
+          } else {
+              openPopup(hs); // เปิดหน้าต่างข้อมูลปกติ
+          }
+        });
+
+        hotspotLayer.appendChild(btn);
+        hotspotElements.push(btn);
+        hs._el = btn;
+      });
+    }
+
+    function updateHotspots(){
+      const roomId = SCENES[currentIndex]?.id;
+      const list = roomId !== undefined ? (HOTSPOTS[String(roomId)] || []) : [];
+      const camDir = new THREE.Vector3();
+      camera.getWorldDirection(camDir);
+
+      const dotT = SETTINGS.hotspot.frontDotThreshold;
+      const m = SETTINGS.hotspot.showMarginPx;
+
+      const radius = (currentMode === "sphere")
+        ? SETTINGS.pano.sphere.hotspotRadius
+        : SETTINGS.pano.cylinder.hotspotRadius;
+
+      list.forEach(hs=>{
+        if (!hs._el) return;
+
+        const yaw = applyYaw(hs.yaw);
+        const pitch = SETTINGS.controls.lockHorizontal ? 0 : Number(hs.pitch || 0);
+
+        const wp = hotspotWorldPosition(yaw, pitch, radius);
+        const sc = worldToScreen(wp);
+
+        const toPoint = wp.clone().sub(camera.position).normalize();
+        const isFront = camDir.dot(toPoint) > dotT;
+
+        const inView =
+          sc.x >= -m && sc.x <= container.clientWidth + m &&
+          sc.y >= -m && sc.y <= container.clientHeight + m &&
+          sc.ndcZ >= -1 && sc.ndcZ <= 1;
+
+        if (isFront && inView){
+          hs._el.classList.remove("hidden");
+          hs._el.style.left = `${sc.x}px`;
+          hs._el.style.top  = `${sc.y}px`;
+        } else {
+          hs._el.classList.add("hidden");
+        }
+      });
+    }
+
+    // ==============
+    // Image Pan & Zoom Logic
+    // ==============
+    let imgScale = 1;
+    let imgPanX = 0;
+    let imgPanY = 0;
+    let isDraggingImg = false;
+    let startX = 0, startY = 0;
+    let touchStartX = 0, touchStartY = 0;
+    let initialDist = 0, initialScale = 1;
+
+    popupImage.draggable = false;
+
+    function getBaseImageSize() {
+      const wrapRect = popupImageWrap.getBoundingClientRect();
+      const naturalW = popupImage.naturalWidth || popupImage.width || 0;
+      const naturalH = popupImage.naturalHeight || popupImage.height || 0;
+      if (!wrapRect.width || !wrapRect.height || !naturalW || !naturalH) {
+        return { wrapW: wrapRect.width, wrapH: wrapRect.height, baseW: 0, baseH: 0 };
+      }
+
+      const fitScale = Math.min(wrapRect.width / naturalW, wrapRect.height / naturalH, 1);
+      return {
+        wrapW: wrapRect.width,
+        wrapH: wrapRect.height,
+        baseW: naturalW * fitScale,
+        baseH: naturalH * fitScale
+      };
+    }
+
+    function clampImagePan() {
+      const { wrapW, wrapH, baseW, baseH } = getBaseImageSize();
+      if (!wrapW || !wrapH || !baseW || !baseH || imgScale <= 1) {
+        imgPanX = 0;
+        imgPanY = 0;
+        return;
+      }
+
+      const maxPanX = Math.max(0, (baseW * imgScale - wrapW) / 2);
+      const maxPanY = Math.max(0, (baseH * imgScale - wrapH) / 2);
+      imgPanX = clamp(imgPanX, -maxPanX, maxPanX);
+      imgPanY = clamp(imgPanY, -maxPanY, maxPanY);
+    }
+
+    function renderImageTransform() {
+      clampImagePan();
+      popupImage.style.transform = `translate(${imgPanX}px, ${imgPanY}px) scale(${imgScale})`;
+      popupImage.style.cursor = imgScale > 1 ? (isDraggingImg ? "grabbing" : "grab") : "default";
+    }
+
+    function zoomImageAt(clientX, clientY, nextScale) {
+      const wrapRect = popupImageWrap.getBoundingClientRect();
+      const offsetX = clientX - (wrapRect.left + wrapRect.width / 2);
+      const offsetY = clientY - (wrapRect.top + wrapRect.height / 2);
+      const prevScale = imgScale;
+      const clampedScale = clamp(nextScale, 1, 8);
+
+      if (clampedScale === prevScale) return;
+
+      if (prevScale <= 0) {
+        imgScale = clampedScale;
+        renderImageTransform();
+        return;
+      }
+
+      const ratio = clampedScale / prevScale;
+      imgPanX = offsetX - (offsetX - imgPanX) * ratio;
+      imgPanY = offsetY - (offsetY - imgPanY) * ratio;
+      imgScale = clampedScale;
+
+      if (imgScale === 1) {
+        imgPanX = 0;
+        imgPanY = 0;
+      }
+
+      renderImageTransform();
+    }
+
+    function resetImgZoom() {
+      imgScale = 1;
+      imgPanX = 0;
+      imgPanY = 0;
+      isDraggingImg = false;
+      renderImageTransform();
+    }
+
+    popupImageWrap.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+      zoomImageAt(e.clientX, e.clientY, imgScale * zoomFactor);
+    }, { passive: false });
+
+    popupImageWrap.addEventListener("mousedown", (e) => {
+      if (imgScale > 1) {
+        e.preventDefault();
+        isDraggingImg = true;
+        startX = e.clientX - imgPanX;
+        startY = e.clientY - imgPanY;
+        renderImageTransform();
+      }
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      if (!isDraggingImg) return;
+      imgPanX = e.clientX - startX;
+      imgPanY = e.clientY - startY;
+      renderImageTransform();
+    });
+    window.addEventListener("mouseup", () => {
+      if (!isDraggingImg) return;
+      isDraggingImg = false;
+      renderImageTransform();
+    });
+
+    popupImageWrap.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        initialDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        initialScale = imgScale;
+        isDraggingImg = false;
+      } else if (e.touches.length === 1 && imgScale > 1) {
+        e.preventDefault();
+        isDraggingImg = true;
+        touchStartX = e.touches[0].clientX - imgPanX;
+        touchStartY = e.touches[0].clientY - imgPanY;
+        renderImageTransform();
+      }
+    }, { passive: false });
+
+    popupImageWrap.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2) {
+        e.preventDefault();
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        zoomImageAt(midX, midY, initialScale * (dist / initialDist));
+      } else if (isDraggingImg && e.touches.length === 1) {
+        e.preventDefault();
+        imgPanX = e.touches[0].clientX - touchStartX;
+        imgPanY = e.touches[0].clientY - touchStartY;
+        renderImageTransform();
+      }
+    }, { passive: false });
+
+    popupImageWrap.addEventListener("touchend", (e) => {
+      if (e.touches.length === 1 && imgScale > 1) {
+        touchStartX = e.touches[0].clientX - imgPanX;
+        touchStartY = e.touches[0].clientY - imgPanY;
+        isDraggingImg = true;
+      } else {
+        isDraggingImg = false;
+      }
+      renderImageTransform();
+    });
+    window.addEventListener("resize", renderImageTransform);
+    popupImage.addEventListener("load", resetImgZoom);
+
+    function ensurePopupObjViewer() {
+      if (popupModelRenderer) return;
+
+      popupModelRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      popupModelRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      popupObjViewer.appendChild(popupModelRenderer.domElement);
+
+      popupModelScene = new THREE.Scene();
+      popupModelScene.background = new THREE.Color(0x05070a);
+
+      popupModelCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 1000);
+      popupModelCamera.position.set(0, 1.2, 3);
+
+      popupModelControls = new OrbitControls(popupModelCamera, popupModelRenderer.domElement);
+      popupModelControls.enableDamping = true;
+      popupModelControls.dampingFactor = 0.06;
+
+      popupModelScene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.35));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+      keyLight.position.set(3, 5, 4);
+      popupModelScene.add(keyLight);
+
+      resizePopupObjViewer();
+    }
+
+    function resizePopupObjViewer() {
+      if (!popupModelRenderer || !popupObjViewer) return;
+      const width = Math.max(1, popupObjViewer.clientWidth);
+      const height = Math.max(1, popupObjViewer.clientHeight);
+      popupModelRenderer.setSize(width, height, false);
+      popupModelCamera.aspect = width / height;
+      popupModelCamera.updateProjectionMatrix();
+    }
+
+    function clearPopupObjModel() {
+      if (!popupModelObject || !popupModelScene) return;
+      popupModelScene.remove(popupModelObject);
+      popupModelObject.traverse((child) => {
+        child.geometry?.dispose?.();
+        if (Array.isArray(child.material)) child.material.forEach((mat) => mat.dispose?.());
+        else child.material?.dispose?.();
+      });
+      popupModelObject = null;
+    }
+
+    async function loadPopupObjModel(model) {
+      ensurePopupObjViewer();
+      clearPopupObjModel();
+
+      const resourcePath = model.resourcePath || model.src.split("/").slice(0, -1).join("/") + "/";
+      const manager = new THREE.LoadingManager();
+      manager.onError = (url) => {
+        console.error("[OBJ model] Failed to load asset:", url, model);
+      };
+      manager.setURLModifier((url) => {
+        const normalizedUrl = String(url || "").replace(/\\/g, "/");
+        const ext = normalizedUrl.split("?")[0].split("#")[0].match(/\.(jpg|jpeg|png|webp)$/i);
+        if (ext && String(url).includes("\\") && resourcePath) {
+          const fileName = normalizedUrl.split("/").pop();
+          const fallbackUrl = resourcePath + fileName;
+          console.warn("[OBJ model] Rewriting legacy MTL texture path:", url, "->", fallbackUrl);
+          return encodeURI(fallbackUrl);
+        }
+        return encodeURI(normalizedUrl);
+      });
+
+      const objLoader = new OBJLoader(manager);
+      if (!model.mtl) {
+        throw new Error(`OBJ model is missing an MTL path: ${model.src}`);
+      }
+
+      const mtlLoader = new MTLLoader(manager);
+      mtlLoader.setMaterialOptions({ side: THREE.DoubleSide });
+      if (resourcePath) {
+        mtlLoader.setResourcePath(resourcePath);
+        if (typeof mtlLoader.setTexturePath === "function") {
+          mtlLoader.setTexturePath(resourcePath);
+        }
+      }
+      const materials = await mtlLoader.loadAsync(model.mtl);
+      materials.preload();
+      objLoader.setMaterials(materials);
+
+      const object = await objLoader.loadAsync(model.src);
+      let meshCount = 0;
+      let texturedMaterialCount = 0;
+      object.traverse((child) => {
+        if (!child.isMesh) return;
+        meshCount += 1;
+        const materialsToCheck = Array.isArray(child.material) ? child.material : [child.material];
+        materialsToCheck.forEach((material) => {
+          if (!material) return;
+          material.side = THREE.DoubleSide;
+          if (material.map) {
+            texturedMaterialCount += 1;
+            material.map.colorSpace = THREE.SRGBColorSpace;
+            material.map.needsUpdate = true;
+          }
+          material.needsUpdate = true;
+        });
+      });
+
+      if (!texturedMaterialCount) {
+        console.warn("[OBJ model] Loaded OBJ/MTL but no diffuse textures were applied.", {
+          src: model.src,
+          mtl: model.mtl,
+          resourcePath,
+          meshCount,
+        });
+      }
+
+      popupModelObject = object;
+      popupModelScene.add(object);
+
+      const box = new THREE.Box3().setFromObject(object);
+      const size = box.getSize(new THREE.Vector3());
+      const center = box.getCenter(new THREE.Vector3());
+      object.position.sub(center);
+
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      popupModelCamera.position.set(maxDim * 0.9, maxDim * 0.7, maxDim * 1.4);
+      popupModelCamera.near = Math.max(0.01, maxDim / 100);
+      popupModelCamera.far = Math.max(1000, maxDim * 20);
+      popupModelCamera.updateProjectionMatrix();
+      popupModelControls.target.set(0, 0, 0);
+      popupModelControls.update();
+      resizePopupObjViewer();
+    }
+
+    // ==============
+    // Popup System
+    // ==============
+    function showModelPanel(model) {
+      if (!model || !model.src) {
+        modelPanel.style.display = "none";
+        popupModelViewer.removeAttribute("src");
+        popupModelViewer.style.display = "block";
+        popupObjViewer.style.display = "none";
+        clearPopupObjModel();
+        return;
+      }
+
+      if (model.format === "obj") {
+        popupModelViewer.removeAttribute("src");
+        popupModelViewer.style.display = "none";
+        popupObjViewer.style.display = "block";
+        modelMetaText.textContent = model.mtl
+          ? "3D Model - OBJ + MTL + textures"
+          : "3D Model error - OBJ is missing MTL";
+        loadPopupObjModel(model).catch((err) => {
+          console.error("[OBJ model] Load failed:", err);
+          modelMetaText.textContent = `3D Model error - ${err.message || "OBJ load failed"}`;
+          popupObjViewer.style.display = "none";
+        });
+      } else {
+        clearPopupObjModel();
+        popupObjViewer.style.display = "none";
+        popupModelViewer.style.display = "block";
+        popupModelViewer.src = encodeURI(model.src);
+        modelMetaText.textContent = model.converted
+          ? `3D Model ? ${String(model.sourceFormat || "file").toUpperCase()} -> GLB`
+          : "3D Model ? GLB";
+      }
+      modelPanel.style.display = "grid";
+    }
+
+    function setActiveMedia(url, thumbEl) {
+      const isVid = url.match(/\.(mp4|webm|ogg|mov)$/i);
+      resetImgZoom();
+
+      document.querySelectorAll(".gallery-thumb").forEach(el => el.classList.remove("active"));
+      if(thumbEl) thumbEl.classList.add("active");
+
+      if(isVid) {
+        popupImage.style.display = "none";
+        zoomHint.style.display = "none";
+        popupVideo.src = encodeURI(url);
+        popupVideo.style.display = "block";
+      } else {
+        popupVideo.pause();
+        popupVideo.style.display = "none";
+        popupVideo.src = "";
+        popupImage.src = encodeURI(url);
+        popupImage.style.display = "block";
+        zoomHint.style.display = "block";
+      }
+    }
+
+    function openPopup(hs){
+      popupTitle.textContent = hs.title || "ข้อมูลจุดแสดง";
+      const mediaList = Array.isArray(hs.media) ? hs.media : (hs.image ? [hs.image] : []);
+      showModelPanel(hs.model || null);
+
+      popupGallery.innerHTML = "";
+      
+      if (mediaList.length > 0) {
+        popupImageWrap.style.display = "flex";
+        if (mediaList.length > 1) {
+          popupGallery.style.display = "flex";
+          mediaList.forEach((url, i) => {
+            const thumb = document.createElement("div");
+            thumb.className = "gallery-thumb";
+            const isVid = url.match(/\.(mp4|webm|ogg|mov)$/i);
+            
+            if(isVid) {
+              thumb.innerHTML = `<video src="${encodeURI(url)}" style="width:100%;height:100%;object-fit:cover;"></video><div class="play-icon">▶</div>`;
+            } else {
+              thumb.innerHTML = `<img src="${encodeURI(url)}" style="width:100%;height:100%;object-fit:cover;">`;
+            }
+            
+            thumb.onclick = () => setActiveMedia(url, thumb);
+            popupGallery.appendChild(thumb);
+            
+            if(i === 0) setActiveMedia(url, thumb);
+          });
+        } else {
+          popupGallery.style.display = "none";
+          setActiveMedia(mediaList[0], null);
+        }
+      } else {
+        popupImageWrap.style.display = "none";
+        popupGallery.style.display = "none";
+        popupImage.removeAttribute("src");
+        popupVideo.removeAttribute("src");
+      }
+
+      if (hs.text){
+        popupText.textContent = hs.text;
+        popupText.style.display = "";
+      } else {
+        popupText.style.display = "none";
+        popupText.textContent = "";
+      }
+
+      if (hs.audio){
+        popupAudio.src = encodeURI(hs.audio);
+        popupAudio.style.display = "";
+        popupAudio.play().catch(e => console.log("ไม่สามารถเล่นเสียงอัตโนมัติได้:", e));
+      } else {
+        popupAudio.pause();
+        popupAudio.style.display = "none";
+        popupAudio.removeAttribute("src");
+        popupAudio.load();
+      }
+
+      popup.classList.add("show");
+    }
+
+    function closePopup(){
+      popup.classList.remove("show");
+      popupAudio.pause();
+      popupVideo.pause();
+      popupModelViewer.removeAttribute("src");
+      popupModelViewer.style.display = "block";
+      popupObjViewer.style.display = "none";
+      clearPopupObjModel();
+      modelPanel.style.display = "none";
+      resetImgZoom();
+    }
+
+    // ==============
+    // Scenes
+    // ==============
+    async function validateScenes(){
+      const ok = [];
+      const missing = [];
+      for (const s of RAW_SCENES){
+        const exists = await fileExists("./" + s.file);
+        if (exists) ok.push({ ...s, file:"./" + s.file });
+        else missing.push(s.file);
+      }
+      SCENES = ok;
+
+      setStatus(`พบไฟล์ ${ok.length}/${RAW_SCENES.length} รูป`);
+      setHUD([
+        "ลากเมาส์เพื่อหมุนซ้าย-ขวา • กดจุดบนภาพเพื่อดูข้อมูล/ย้ายห้อง",
+        missing.length ? `ขาด: ${missing.join(", ")}` : "ไฟล์ครบ/หรือซ่อนไฟล์ที่ไม่พบ"
+      ]);
+    }
+
+    async function loadRooms(){
+      const rooms = await apiGet("/api/rooms");
+      SCENES = rooms.map((room) => ({
+        id: room.id,
+        title: room.name,
+        file: room.file
+      }));
+
+      setHUD("ลากเมาส์เพื่อหมุนซ้าย-ขวา และกดจุดบนภาพเพื่อดูข้อมูล/ย้ายห้อง");
+    }
+
+    function buildDropdown(){
+      sceneSelect.innerHTML = "";
+      sceneSelect.disabled = !SCENES.length;
+      SCENES.forEach((s,i)=>{
+        const op = document.createElement("option");
+        op.value = String(s.id);
+        op.textContent = `${i+1}. ${s.title}`;
+        sceneSelect.appendChild(op);
+      });
+      if (!SCENES.length){
+        const op = document.createElement("option");
+        op.textContent = "ไม่พบภาพ";
+        sceneSelect.appendChild(op);
+        sceneSelect.disabled = true;
+      }
+    }
+
+    async function loadScene(index){
+      if (!SCENES.length) return;
+      const item = SCENES[index];
+      if (!item) return;
+
+      setLoading(true);
+      setStatus(`กำลังโหลด: ${item.title}`);
+      sceneSelect.value = String(item.id);
+
+      try{
+        const gl = renderer.getContext();
+        const img = await loadImage(item.file);
+        const prepared = resizeForGPU(img, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+
+        const tex = new THREE.CanvasTexture(prepared.source);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        tex.generateMipmaps = true;
+        tex.needsUpdate = true;
+
+        const ratio = prepared.width / prepared.height;
+        const geometry = createGeometryByMode(ratio);
+
+        if (mesh){
+          scene.remove(mesh);
+          mesh.geometry.dispose();
+          mesh.material.dispose();
+        }
+        if (currentTexture) currentTexture.dispose();
+
+        mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: tex }));
+        currentTexture = tex;
+        scene.add(mesh);
+
+        currentIndex = index;
+        rebuildHotspots();
+
+        setStatus(`ห้อง ${index+1}/${SCENES.length} • ${item.title}`);
+      } catch(e){
+        console.error(e);
+        setStatus("โหลดไม่สำเร็จ");
+      } finally{
+        setLoading(false);
+      }
+    }
+
+    function applySettingsToViewer(){
+      camera.fov = SETTINGS.camera.fov;
+      camera.zoom = SETTINGS.camera.zoom;
+      camera.near = SETTINGS.camera.near;
+      camera.far  = SETTINGS.camera.far;
+      camera.updateProjectionMatrix();
+
+      controls.rotateSpeed = SETTINGS.controls.rotateSpeed;
+      controls.enableZoom  = SETTINGS.controls.enableZoom;
+      controls.autoRotateSpeed = SETTINGS.controls.autoRotateSpeed;
+
+      if (SETTINGS.controls.lockHorizontal){
+        controls.minPolarAngle = Math.PI/2;
+        controls.maxPolarAngle = Math.PI/2;
+      } else {
+        controls.minPolarAngle = 0.0001;
+        controls.maxPolarAngle = Math.PI - 0.0001;
+      }
+    }
+
+    function bindUI(){
+      sceneSelect.addEventListener("change", e => {
+        const nextIndex = SCENES.findIndex(scene => String(scene.id) === String(e.target.value));
+        if (nextIndex >= 0) loadScene(nextIndex);
+      });
+      nextBtn.addEventListener("click", ()=>loadScene((currentIndex+1)%SCENES.length));
+      prevBtn.addEventListener("click", ()=>loadScene((currentIndex-1+SCENES.length)%SCENES.length));
+
+      autoBtn.addEventListener("click", ()=>{
+        controls.autoRotate = !controls.autoRotate;
+        autoBtn.textContent = `Auto-Rotate: ${controls.autoRotate ? "เปิด" : "ปิด"}`;
+      });
+
+      fullscreenBtn.addEventListener("click", async ()=>{
+        try{
+          if (!document.fullscreenElement) await container.requestFullscreen();
+          else await document.exitFullscreen();
+        }catch(e){ console.error(e); }
+      });
+
+      popupClose.addEventListener("click", closePopup);
+      popup.addEventListener("click", (e)=>{ if(e.target===popup) closePopup(); });
+      window.addEventListener("keydown",(e)=>{ if(e.key==="Escape") closePopup(); });
+    }
+
+    function animate(){
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+      updateHotspots();
+      if (popupModelRenderer && popupObjViewer.style.display !== "none") {
+        popupModelControls?.update();
+        popupModelRenderer.render(popupModelScene, popupModelCamera);
+      }
+    }
+
+    window.addEventListener("resize", ()=>{
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      updateHotspots();
+      resizePopupObjViewer();
+    });
+
+    async function init(){
+      try{
+        setStatus("โหลด config จาก server...");
+
+        SETTINGS = await apiGet("/api/settings");
+        HOTSPOTS = await apiGet("/api/hotspots");
+        await loadRooms();
+
+        renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:"high-performance" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        container.appendChild(renderer.domElement);
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(
+          SETTINGS.camera.fov,
+          window.innerWidth / window.innerHeight,
+          SETTINGS.camera.near,
+          SETTINGS.camera.far
+        );
+        camera.position.set(0,0,0.1);
+        camera.zoom = SETTINGS.camera.zoom;
+        camera.updateProjectionMatrix();
+
+        controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.enablePan = false;
+        controls.autoRotate = false;
+
+        applySettingsToViewer();
+        bindUI();
+
+        buildDropdown();
+        if (SCENES.length) await loadScene(0);
+        else setStatus("ไม่พบห้อง");
+
+        animate();
+      } catch (e){
+        console.error(e);
+        setStatus("เปิดผ่าน node server.js เท่านั้น");
+        alert("เปิดผ่าน node server.js เท่านั้น\n\n" + e.message);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

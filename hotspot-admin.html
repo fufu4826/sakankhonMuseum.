@@ -1,0 +1,2166 @@
+<!doctype html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hotspot Admin (Save JSON Directly)</title>
+
+    <style>
+        :root {
+            --bg: #0b0f15;
+            --panel: #121925;
+            --panel2: #0f1520;
+            --line: rgba(255, 255, 255, .12);
+            --txt: #eef3fb;
+            --muted: #aeb9cb;
+            --accent: #4da3ff;
+            --danger: #ff5f6d;
+            --ok: #34d399;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: var(--bg);
+            color: var(--txt);
+            font-family: system-ui, "Noto Sans Thai", sans-serif;
+            overflow: hidden;
+        }
+
+        .layout {
+            position: relative;
+            height: 100vh;
+        }
+
+        .panel {
+            position: fixed;
+            z-index: 50;
+            top: 12px;
+            left: 12px;
+            bottom: 12px;
+            width: min(420px, calc(100vw - 24px));
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 70px rgba(0, 0, 0, .48);
+            transform: translateX(calc(-100% - 24px));
+            transition: transform .22s ease;
+        }
+
+        body.sidebar-open .panel {
+            transform: translateX(0);
+        }
+
+        .sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: none;
+            background: rgba(0, 0, 0, .35);
+            backdrop-filter: blur(1px);
+        }
+
+        body.sidebar-open .sidebar-backdrop {
+            display: block;
+        }
+
+        .hamburger {
+            position: fixed;
+            z-index: 60;
+            top: 14px;
+            left: 14px;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, .16);
+            background: rgba(10, 14, 20, .78);
+            color: var(--txt);
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(6px);
+        }
+
+        .hamburger span,
+        .hamburger span::before,
+        .hamburger span::after {
+            display: block;
+            width: 18px;
+            height: 2px;
+            border-radius: 999px;
+            background: currentColor;
+            content: "";
+        }
+
+        .hamburger span {
+            position: relative;
+        }
+
+        .hamburger span::before {
+            position: absolute;
+            top: -6px;
+        }
+
+        .hamburger span::after {
+            position: absolute;
+            top: 6px;
+        }
+
+        body.sidebar-open .hamburger {
+            left: min(446px, calc(100vw - 54px));
+        }
+
+        .head {
+            padding: 12px 14px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: space-between;
+        }
+
+        .title {
+            font-weight: 800;
+            letter-spacing: .2px;
+        }
+
+        .body {
+            padding: 12px 14px;
+            overflow: auto;
+            min-height: 0;
+        }
+
+        .hud {
+            position: absolute;
+            top: 12px;
+            left: 68px;
+            right: 12px;
+            display: flex;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .pill {
+            pointer-events: none;
+            background: rgba(0, 0, 0, .35);
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 999px;
+            padding: 6px 10px;
+            color: var(--txt);
+            font-size: 12px;
+            backdrop-filter: blur(6px);
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .small {
+            font-size: 12px;
+        }
+
+        .row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin: 10px 0;
+        }
+
+        label {
+            font-size: 12px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            border: 1px solid rgba(255, 255, 255, .12);
+            background: rgba(255, 255, 255, .04);
+            color: var(--txt);
+            border-radius: 12px;
+            padding: 10px 10px;
+            outline: none;
+        }
+
+        textarea {
+            min-height: 88px;
+            resize: vertical;
+        }
+
+        .grid2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn {
+            appearance: none;
+            border: 1px solid rgba(255, 255, 255, .12);
+            background: rgba(255, 255, 255, .05);
+            color: var(--txt);
+            border-radius: 12px;
+            padding: 10px 12px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: flex-start;
+        }
+
+        .btn:hover {
+            border-color: rgba(255, 255, 255, .22);
+        }
+
+        .btn.primary {
+            background: rgba(77, 163, 255, .14);
+            border-color: rgba(77, 163, 255, .35);
+        }
+
+        .btn.danger {
+            background: rgba(255, 95, 109, .12);
+            border-color: rgba(255, 95, 109, .35);
+        }
+
+        .btn.ok {
+            background: rgba(52, 211, 153, .12);
+            border-color: rgba(52, 211, 153, .35);
+        }
+
+        .tip {
+            padding: 10px 12px;
+            border: 1px solid rgba(255, 255, 255, .10);
+            background: rgba(255, 255, 255, .03);
+            border-radius: 14px;
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+
+        .canvasWrap {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            overflow: hidden;
+        }
+
+        #viewer {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .hotspot-dot {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            width: 14px;
+            height: 14px;
+            border-radius: 999px;
+            background: rgba(77, 163, 255, .9);
+            border: 2px solid rgba(255, 255, 255, .9);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+            cursor: pointer;
+        }
+
+        .hotspot-dot.sel {
+            background: rgba(52, 211, 153, .95);
+        }
+        .hotspot-dot.portal {
+            background: rgba(52, 211, 153, .9);
+        }
+
+        .hotspot-label {
+            position: absolute;
+            transform: translate(-50%, calc(-100% - 10px));
+            background: rgba(0, 0, 0, .55);
+            border: 1px solid rgba(255, 255, 255, .16);
+            padding: 4px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            white-space: nowrap;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .12s ease;
+        }
+
+        .hotspot-holder:hover .hotspot-label {
+            opacity: 1;
+        }
+
+        .list {
+            margin-top: 10px;
+            border: 1px solid rgba(255, 255, 255, .10);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .list .item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 12px;
+            border-top: 1px solid rgba(255, 255, 255, .08);
+            cursor: pointer;
+            background: rgba(255, 255, 255, .02);
+        }
+
+        .list .item:first-child {
+            border-top: none;
+        }
+
+        .list .item:hover {
+            background: rgba(255, 255, 255, .05);
+        }
+
+        .badge {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .status {
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        @media (max-width: 980px) {
+            .panel {
+                top: 8px;
+                left: 8px;
+                bottom: 8px;
+                width: min(420px, calc(100vw - 16px));
+            }
+
+            .hamburger {
+                top: 10px;
+                left: 10px;
+            }
+
+            body.sidebar-open .hamburger {
+                left: calc(100vw - 52px);
+            }
+        }
+
+        input[type="range"] {
+            accent-color: var(--accent);
+            padding: 0;
+            height: 28px;
+        }
+
+        .setting-value {
+            color: var(--txt);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* --- Settings panel --- */
+        .settings-menu {
+            margin-top: 10px;
+            padding: 10px;
+            background: var(--panel2);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+        }
+
+        .settings-menu .section-title {
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .settings-menu .btn {
+            width: 100%;
+            justify-content: center;
+        }
+
+        .settings-menu .btn.is-active {
+            background: rgba(77, 163, 255, .16);
+            border-color: rgba(77, 163, 255, .45);
+        }
+
+        .modal {
+            display: block;
+            margin-top: 10px;
+        }
+
+        .modal-card {
+            width: 100%;
+            background: var(--panel2);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            overflow: hidden;
+        }
+
+        .modal-backdrop,
+        .modal-head {
+            display: none;
+        }
+
+        .modal-body {
+            padding: 10px;
+        }
+
+        .settings-page {
+            display: none;
+        }
+
+        .settings-page.is-active {
+            display: block;
+        }
+
+        .modal-actions {
+            padding: 10px;
+            border-top: 1px solid var(--line);
+            display: flex;
+            gap: 10px;
+            justify-content: stretch;
+            background: rgba(255, 255, 255, .02);
+        }
+
+        .modal-actions .btn {
+            flex: 1;
+            justify-content: center;
+        }
+
+        @media (max-width: 720px) {
+            .modal-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .modal-actions .btn {
+                width: 100%;
+            }
+        }
+    </style>
+
+    <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three2/build/three.module.js",
+        "three/addons/": "/vendor/three2/examples/jsm/"
+      }
+    }
+    </script>
+</head>
+
+<body>
+    <button class="hamburger" id="sidebarToggle" type="button" aria-label="Toggle menu" aria-expanded="false"><span></span></button>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    <div class="layout">
+
+        <!-- LEFT PANEL -->
+        <div class="panel">
+            <div class="head">
+                <div>
+                    <div class="title">Hotspot Admin</div>
+                    <div class="muted small">Save JSON Directly • /api/settings • /api/hotspots</div>
+                </div>
+                <div class="badge" id="buildTag">v1.3 (Portals added)</div>
+            </div>
+
+            <div class="body">
+                <div class="row">
+                    <label>เลือกห้อง</label>
+                    <select id="sceneSelect"></select>
+                </div>
+
+                <div class="tip">
+                    • คลิกในภาพ 360 เพื่อ “ปัก/ย้าย” จุด <br>
+                    • กด <b>Apply Settings</b> จะเซฟลง <b>settings.json</b> ทันที <br>
+                    • Save/Update/Delete hotspot จะเซฟลง <b>hotspots.json</b> ทันที
+                </div>
+
+                <!-- SETTINGS -->
+                <div class="settings-menu">
+                    <div class="section-title">เมนูการตั้งค่า</div>
+                    <button class="btn" id="openCamBtn">Camera & Controls</button>
+                    <button class="btn" id="openPanoBtn">Panorama Geometry</button>
+                    <button class="btn" id="openHotspotBtn">Hotspot Rules</button>
+                    <div class="muted small" style="margin-top:8px">
+                        ปรับค่าด้วยแถบเลื่อนและดูผลทันที กด Apply เพื่อบันทึกลง JSON
+                    </div>
+                </div>
+
+                <!-- ROOM MANAGEMENT -->
+                <div class="settings-menu" style="background: rgba(77, 163, 255, 0.08); border-color: rgba(77, 163, 255, 0.25);">
+                    <div class="section-title" style="color: #4da3ff;">จัดการห้อง</div>
+                    <button class="btn primary" id="addRoomBtn" style="width: 100%; justify-content: center;">➕ เพิ่มห้องใหม่</button>
+                    <button class="btn" id="editRoomBtn" style="width: 100%; justify-content: center; margin-top: 8px;">✏️ แก้ไขชื่อห้อง</button>
+                    <button class="btn danger" id="deleteRoomBtn" style="width: 100%; justify-content: center; margin-top: 8px;">🗑️ ลบห้อง</button>
+                </div>
+
+                <!-- Settings Panel -->
+                <div class="modal" id="settingsModal" aria-hidden="false">
+                    <div class="modal-backdrop" data-close="1"></div>
+                    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+                        <div class="modal-head">
+                            <div class="modal-title" id="settingsModalTitle">Settings</div>
+                            <button class="iconbtn" id="closeSettingsModalBtn" title="Close">✕</button>
+                        </div>
+
+                        <div class="modal-body">
+                            <!-- Camera & Controls -->
+                            <div class="settings-page" data-page="camera">
+                                <div class="grid2">
+                                    <div class="row"><label>FOV</label><input id="sFov" type="range" min="30" max="120" step="0.1"></div>
+                                    <div class="row"><label>Zoom</label><input id="sZoom" type="range" min="0.5" max="3" step="0.01">
+                                    </div>
+                                </div>
+                                <div class="grid2">
+                                    <div class="row"><label>Rotate Speed</label><input id="sRotateSpeed" type="range"
+                                            min="-1" max="1" step="0.01"></div>
+                                    <div class="row"><label>Lock Horizontal</label>
+                                        <select id="sLock">
+                                            <option value="true">true</option>
+                                            <option value="false">false</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="grid2">
+                                    <div class="row"><label>enableZoom</label>
+                                        <select id="sEnableZoom">
+                                            <option value="false">false</option>
+                                            <option value="true">true</option>
+                                        </select>
+                                    </div>
+                                    <div class="row"><label>autoRotateSpeed</label><input id="sAutoRotateSpeed"
+                                            type="range" min="0" max="3" step="0.01"></div>
+                                </div>
+                            </div>
+
+                            <!-- Panorama Geometry -->
+                            <div class="settings-page" data-page="pano">
+                                <div class="row"><label>Mode</label>
+                                    <select id="sMode">
+                                        <option value="auto">auto</option>
+                                        <option value="sphere">sphere</option>
+                                        <option value="cylinder">cylinder</option>
+                                    </select>
+                                </div>
+
+                                <div class="grid2">
+                                    <div class="row"><label>Sphere radius</label><input id="sSphereRadius" type="range"
+                                            min="100" max="1000" step="1"></div>
+                                    <div class="row"><label>Sphere hotspotRadius</label><input id="sSphereHotR"
+                                            type="range" min="50" max="900" step="1"></div>
+                                </div>
+
+                                <div class="grid2">
+                                    <div class="row"><label>Cylinder radius</label><input id="sCylRadius" type="range"
+                                            min="50" max="600" step="1"></div>
+                                    <div class="row"><label>Cylinder height</label><input id="sCylHeight" type="range"
+                                            min="100" max="800" step="1"></div>
+                                </div>
+
+                                <div class="row"><label>Cylinder hotspotRadius</label><input id="sCylHotR" type="range"
+                                        min="50" max="600" step="1"></div>
+                            </div>
+
+                            <!-- Hotspot Rules -->
+                            <div class="settings-page" data-page="hotspot">
+                                <div class="grid2">
+                                    <div class="row"><label>yawOffset</label><input id="sYawOffset" type="range"
+                                            min="-180" max="180" step="0.1"></div>
+                                    <div class="row"><label>invertYaw</label>
+                                        <select id="sInvertYaw">
+                                            <option value="false">false</option>
+                                            <option value="true">true</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="grid2">
+                                    <div class="row"><label>frontDotThreshold</label><input id="sFrontDot" type="range"
+                                            min="-1" max="1" step="0.01"></div>
+                                    <div class="row"><label>showMarginPx</label><input id="sMargin" type="range"
+                                            min="0" max="240" step="1"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal-actions">
+                            <button class="btn primary" id="applySettingsBtn">Apply Settings (Save to JSON)</button>
+                            <button class="btn" id="reloadBtn">Reload JSON</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ROOM MANAGEMENT MODAL -->
+                <div class="modal" id="roomModal" aria-hidden="false">
+                    <div class="modal-card" role="dialog" aria-modal="true">
+                        <div class="modal-body">
+                            <div id="roomManagementPanel">
+                                <div class="row">
+                                    <label>ชื่อห้อง</label>
+                                    <input id="roomName" placeholder="เช่น ห้องหลัก" style="margin-top: 4px;">
+                                </div>
+                                <div class="row">
+                                    <label>ชื่อไฟล์ภาพ (ใน room/ หรือ img/)</label>
+                                    <input id="roomFile" placeholder="เช่น room1.jpg" style="margin-top: 4px;">
+                                </div>
+                                <div class="row">
+                                    <label class="muted small" style="margin-top: 8px; color: #aeb9cb;">เลือกไฟล์ที่มีอยู่ หรือตั้งชื่อใหม่ ระบบจะสร้าง hotspots ให้อัตโนมัติ</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal-actions">
+                            <button class="btn ok" id="saveRoomBtn">💾 บันทึก</button>
+                            <button class="btn" id="cancelRoomBtn">ยกเลิก</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HIDDEN modal styling -->
+                <style>
+                    #roomModal {
+                        display: none;
+                        position: fixed;
+                        top: 50%;
+                        left: 50%;
+                        transform: translate(-50%, -50%);
+                        z-index: 100;
+                        width: 90%;
+                        max-width: 400px;
+                    }
+                    #roomModal.is-active {
+                        display: block;
+                    }
+                    #roomModal .modal-card {
+                        max-height: 80vh;
+                        overflow-y: auto;
+                    }
+                </style>
+
+                <!-- HOTSPOTS -->
+                <div class="row" style="margin-top:12px">
+                    <label>Hotspot (เลือก/แก้ไข)</label>
+                    <div class="list" id="hotspotList"></div>
+                    <div class="status" id="statusText">พร้อมใช้งาน</div>
+                </div>
+
+                <div class="row">
+                    <label>Label (hover)</label>
+                    <input id="fLabel" placeholder="เช่น จุดที่ 1">
+                </div>
+
+                <div class="grid2">
+                    <div class="row">
+                        <label>Yaw (deg)</label>
+                        <input id="fYaw" type="number" step="0.1" placeholder="0">
+                    </div>
+                    <div class="row">
+                        <label>Pitch (deg)</label>
+                        <input id="fPitch" type="number" step="0.1" placeholder="0">
+                    </div>
+                </div>
+
+                <!-- เพิ่มระบบเลือกว่าจะเปิด Popup หรือ วาร์ปไปห้องอื่น -->
+                <div class="row" style="background: rgba(52, 211, 153, 0.1); padding: 10px; border-radius: 12px; border: 1px solid rgba(52, 211, 153, 0.3);">
+                    <label style="color:#34d399; font-weight:bold;">ประเภทของจุดนี้ (เมื่อผู้ใช้คลิก)</label>
+                    <select id="fTargetScene" style="margin-top: 5px;">
+                        <option value="none">-- แสดงหน้าต่างข้อมูล (Popup ปกติ) --</option>
+                        <!-- ตัวเลือกห้องจะถูกเติมอัตโนมัติตอนโหลดเว็บ -->
+                    </select>
+                </div>
+
+                <div class="row">
+                    <label>Popup Title</label>
+                    <input id="fTitle" placeholder="หัวข้อ (ใช้เฉพาะแบบ Popup)">
+                </div>
+
+                <div class="row">
+                    <label>Text</label>
+                    <textarea id="fText" placeholder="รายละเอียด... (ใช้เฉพาะแบบ Popup)"></textarea>
+                </div>
+
+                <!-- ส่วนอัพโหลดไฟล์ -->
+                <div class="row" style="border: 1px solid rgba(255,255,255,0.1); padding: 10px; border-radius: 12px; background: rgba(0,0,0,0.2);">
+                    <label>Media (ภาพ / วิดีโอ) - อัพโหลดได้หลายไฟล์</label>
+                    <input type="file" id="fMediaUpload" multiple accept="image/*,video/*" style="display:none">
+                    <button class="btn" id="uploadMediaBtn" type="button" style="justify-content:center;">📁 คลิกเพื่ออัพโหลดไฟล์เพิ่ม</button>
+                    <div id="mediaPreviewList" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;"></div>
+                </div>
+
+                <div class="row">
+                    <label>3D Model / Audio (optional)</label>
+                    <input type="file" id="fModelUpload" multiple accept=".glb,.fbx,.obj,.mtl,.png,.jpg,.jpeg,.webp" style="display:none">
+                    <button class="btn" id="uploadModelBtn" type="button" style="justify-content:center; margin-bottom:10px;">อัปโหลดโมเดล 3D</button>
+                    <div class="muted small" style="margin-bottom:8px;">Supports single .glb/.fbx files, or an OBJ bundle like .obj + .mtl + texture files. OBJ bundles are kept together so materials and textures can load.</div>
+                    <div id="modelPreviewBox" style="display:none; margin-bottom:10px; border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:10px;"></div>
+                    <input id="fAudio" placeholder="example.mp3">
+                </div>
+
+                <div class="grid2">
+                    <button class="btn ok" id="newBtn">New</button>
+                    <button class="btn primary" id="saveBtn">Save / Update</button>
+                </div>
+
+                <button class="btn danger" id="deleteBtn" style="width:100%; margin-top:10px">Delete</button>
+
+                <div class="grid2" style="margin-top:10px">
+                    <button class="btn" id="prevSceneBtn">◀ Prev Scene</button>
+                    <button class="btn" id="nextSceneBtn">Next Scene ▶</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: VIEWER -->
+        <div class="canvasWrap">
+            <div class="hud">
+                <div class="pill" id="sceneNamePill">Scene</div>
+                <div class="pill" id="hoverPill">yaw: 0 • pitch: 0</div>
+            </div>
+            <canvas id="viewer"></canvas>
+            <div id="hotspotLayer"></div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        import * as THREE from "three";
+        import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+        import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+        import { MTLLoader } from "three/addons/loaders/MTLLoader.js";
+
+        (function () {
+            // -------------------------
+            // Scenes
+            // -------------------------
+            let SCENES = [];
+
+            // -------------------------
+            // DOM
+            // -------------------------
+            const sceneSelect = document.getElementById("sceneSelect");
+            const hotspotList = document.getElementById("hotspotList");
+            const statusText = document.getElementById("statusText");
+            const sidebarToggle = document.getElementById("sidebarToggle");
+            const sidebarBackdrop = document.getElementById("sidebarBackdrop");
+
+            const sceneNamePill = document.getElementById("sceneNamePill");
+            const hoverPill = document.getElementById("hoverPill");
+
+            const hotspotLayer = document.getElementById("hotspotLayer");
+
+            // settings inputs
+            const sFov = document.getElementById("sFov");
+            const sZoom = document.getElementById("sZoom");
+            const sRotateSpeed = document.getElementById("sRotateSpeed");
+            const sLock = document.getElementById("sLock");
+            const sEnableZoom = document.getElementById("sEnableZoom");
+            const sAutoRotateSpeed = document.getElementById("sAutoRotateSpeed");
+
+            const sMode = document.getElementById("sMode");
+
+            const sYawOffset = document.getElementById("sYawOffset");
+            const sInvertYaw = document.getElementById("sInvertYaw");
+            const sFrontDot = document.getElementById("sFrontDot");
+            const sMargin = document.getElementById("sMargin");
+
+            const sSphereRadius = document.getElementById("sSphereRadius");
+            const sSphereHotR = document.getElementById("sSphereHotR");
+            const sCylRadius = document.getElementById("sCylRadius");
+            const sCylHeight = document.getElementById("sCylHeight");
+            const sCylHotR = document.getElementById("sCylHotR");
+
+            const applySettingsBtn = document.getElementById("applySettingsBtn");
+            const reloadBtn = document.getElementById("reloadBtn");
+
+            // settings panel
+            const settingsModal = document.getElementById("settingsModal");
+            const openCamBtn = document.getElementById("openCamBtn");
+            const openPanoBtn = document.getElementById("openPanoBtn");
+            const openHotspotBtn = document.getElementById("openHotspotBtn");
+            const settingsNavButtons = {
+                camera: openCamBtn,
+                pano: openPanoBtn,
+                hotspot: openHotspotBtn
+            };
+            const settingsControls = [
+                sFov, sZoom, sRotateSpeed, sLock, sEnableZoom, sAutoRotateSpeed,
+                sMode, sYawOffset, sInvertYaw, sFrontDot, sMargin,
+                sSphereRadius, sSphereHotR, sCylRadius, sCylHeight, sCylHotR
+            ].filter(Boolean);
+            const geometryControlIds = new Set(["sMode", "sSphereRadius", "sCylRadius", "sCylHeight"]);
+
+            // hotspot form
+            const fLabel = document.getElementById("fLabel");
+            const fYaw = document.getElementById("fYaw");
+            const fPitch = document.getElementById("fPitch");
+            const fTargetScene = document.getElementById("fTargetScene"); // เพิ่มการทำงานใหม่
+            const fTitle = document.getElementById("fTitle");
+            const fText = document.getElementById("fText");
+            const fAudio = document.getElementById("fAudio");
+            const fModelUpload = document.getElementById("fModelUpload");
+            const uploadModelBtn = document.getElementById("uploadModelBtn");
+            const modelPreviewBox = document.getElementById("modelPreviewBox");
+
+            // Media Upload UI
+            const fMediaUpload = document.getElementById("fMediaUpload");
+            const uploadMediaBtn = document.getElementById("uploadMediaBtn");
+            const mediaPreviewList = document.getElementById("mediaPreviewList");
+            let currentMedia = [];
+            let currentModel = null;
+            let modelPreviewRenderer = null;
+            let modelPreviewObject = null;
+
+            const newBtn = document.getElementById("newBtn");
+            const saveBtn = document.getElementById("saveBtn");
+            const deleteBtn = document.getElementById("deleteBtn");
+            const prevSceneBtn = document.getElementById("prevSceneBtn");
+            const nextSceneBtn = document.getElementById("nextSceneBtn");
+
+            // Room management elements
+            const addRoomBtn = document.getElementById("addRoomBtn");
+            const editRoomBtn = document.getElementById("editRoomBtn");
+            const deleteRoomBtn = document.getElementById("deleteRoomBtn");
+            const roomModal = document.getElementById("roomModal");
+            const roomName = document.getElementById("roomName");
+            const roomFile = document.getElementById("roomFile");
+            const saveRoomBtn = document.getElementById("saveRoomBtn");
+            const cancelRoomBtn = document.getElementById("cancelRoomBtn");
+
+            let ROOMS = []; // เก็บรายชื่อห้องจากเซิร์ฟเวอร์
+            let editingRoomId = null; // ID ของห้องที่กำลังแก้ไข
+
+            function setStatus(t) { statusText.textContent = t; }
+
+            function setSidebarOpen(open) {
+                document.body.classList.toggle("sidebar-open", open);
+                sidebarToggle?.setAttribute("aria-expanded", String(open));
+                window.setTimeout(resize, 240);
+            }
+
+            // ==================== ROOM MANAGEMENT ====================
+            function showRoomModal(room = null) {
+                if (room) {
+                    editingRoomId = room.id;
+                    roomName.value = room.name;
+                    roomFile.value = room.file;
+                } else {
+                    editingRoomId = null;
+                    roomName.value = "";
+                    roomFile.value = "";
+                }
+                roomModal.classList.add("is-active");
+                roomName.focus();
+            }
+
+            function closeRoomModal() {
+                roomModal.classList.remove("is-active");
+                editingRoomId = null;
+            }
+
+            async function loadRooms() {
+                const response = await fetch("/api/rooms", { cache: "no-store" });
+                if (!response.ok) throw new Error("โหลดรายชื่อห้องไม่สำเร็จ");
+                ROOMS = await response.json();
+                updateSceneSelect();
+                return ROOMS;
+            }
+
+            function updateSceneSelect() {
+                const selectedRoomId = sceneSelect.value;
+                // ล้างรายการห้องเก่า
+                const oldOptions = sceneSelect.querySelectorAll("option");
+                oldOptions.forEach(opt => opt.remove());
+
+                // เติมรายการห้องใหม่
+                ROOMS.forEach((room, idx) => {
+                    const opt = document.createElement("option");
+                    opt.value = String(room.id);
+                    opt.textContent = `${room.id + 1}. ${room.name}`;
+                    sceneSelect.appendChild(opt);
+                });
+
+                // อัปเดต fTargetScene (สำหรับ portal)
+                const oldTargets = fTargetScene.querySelectorAll('option:not([value="none"])');
+                oldTargets.forEach(opt => opt.remove());
+
+                ROOMS.forEach(room => {
+                    const optTarget = document.createElement("option");
+                    optTarget.value = String(room.id);
+                    optTarget.textContent = `วาร์ปไป ➔ ${room.id + 1}. ${room.name}`;
+                    fTargetScene.appendChild(optTarget);
+                });
+
+                // อัปเดต SCENES สำหรับการแสดงผล
+                SCENES = ROOMS;
+                sceneSelect.disabled = ROOMS.length === 0;
+                if (ROOMS.length === 0) return;
+
+                const roomStillExists = ROOMS.some(room => String(room.id) === selectedRoomId);
+                sceneSelect.value = roomStillExists ? selectedRoomId : String(ROOMS[0].id);
+            }
+
+            async function saveRoom() {
+                const name = roomName.value.trim();
+                const file = roomFile.value.trim();
+
+                if (!name) {
+                    alert("กรุณากรอกชื่อห้อง");
+                    return;
+                }
+                if (!file) {
+                    alert("กรุณากรอกชื่อไฟล์");
+                    return;
+                }
+
+                try {
+                    let response;
+                    if (editingRoomId !== null) {
+                        // อัปเดตห้องที่มีอยู่
+                        response = await fetch(`/api/rooms/${editingRoomId}`, {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ name, file })
+                        });
+                    } else {
+                        // สร้างห้องใหม่
+                        response = await fetch("/api/rooms", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ name, file })
+                        });
+                    }
+
+                    if (!response.ok) throw new Error("บันทึกห้องไม่สำเร็จ");
+
+                    const result = await response.json();
+                    if (result.ok || result.room) {
+                        setStatus(editingRoomId !== null ? "อัปเดตห้องแล้ว ✅" : "สร้างห้องใหม่แล้ว ✅");
+                        closeRoomModal();
+                        await loadRooms();
+                        const nextRoomId = result.room ? String(result.room.id) : sceneSelect.value;
+                        const nextIndex = SCENES.findIndex(scene => String(scene.id) === nextRoomId);
+                        if (nextIndex >= 0) {
+                            await loadScene(nextIndex);
+                        }
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert("บันทึกห้องไม่สำเร็จ: " + err.message);
+                }
+            }
+
+            async function deleteRoom() {
+                if (ROOMS.length === 0) {
+                    alert("ไม่มีห้องให้ลบ");
+                    return;
+                }
+
+                const roomId = Number(sceneSelect.value);
+                const room = ROOMS.find(r => r.id === roomId);
+
+                if (!room) {
+                    alert("ไม่พบห้องนี้");
+                    return;
+                }
+
+                if (!confirm(`คุณต้องการลบห้อง "${room.name}" หรือไม่? (hotspots ในห้องนี้จะยังคงอยู่)`)) {
+                    return;
+                }
+
+                try {
+                    const response = await fetch(`/api/rooms/${roomId}`, { method: "DELETE" });
+                    if (!response.ok) throw new Error("ลบห้องไม่สำเร็จ");
+
+                    setStatus("ลบห้องแล้ว ✅");
+                    await loadRooms();
+                    if (SCENES.length > 0) {
+                        const nextSceneIndex = Math.min(currentSceneIndex, SCENES.length - 1);
+                        await loadScene(nextSceneIndex);
+                    } else {
+                        clearForm();
+                        clearHotspotDom();
+                        hotspotList.innerHTML = "";
+                        sceneNamePill.textContent = "ไม่มีห้อง";
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert("ลบห้องไม่สำเร็จ: " + err.message);
+                }
+            }
+
+            // ==================== END ROOM MANAGEMENT ====================
+
+            // -------------------------
+            // Settings panel helpers
+            // -------------------------
+            function showSettingsPage(page) {
+                if (!settingsModal) return;
+
+                document.querySelectorAll(".settings-page").forEach(el => {
+                    el.classList.toggle("is-active", el.getAttribute("data-page") === page);
+                });
+
+                Object.entries(settingsNavButtons).forEach(([key, btn]) => {
+                    btn?.classList.toggle("is-active", key === page);
+                });
+            }
+
+            function updateSettingValueLabels() {
+                settingsControls.forEach(input => {
+                    if (input.type !== "range") return;
+                    const label = input.closest(".row")?.querySelector("label");
+                    if (!label) return;
+                    let valueEl = label.querySelector(".setting-value");
+                    if (!valueEl) {
+                        valueEl = document.createElement("span");
+                        valueEl.className = "setting-value";
+                        label.appendChild(valueEl);
+                    }
+                    valueEl.textContent = input.value;
+                });
+            }
+
+            let pendingGeometryReload = null;
+            function scheduleGeometryReload() {
+                window.clearTimeout(pendingGeometryReload);
+                pendingGeometryReload = window.setTimeout(() => loadScene(currentSceneIndex), 160);
+            }
+
+            function applySettingsRealtime(changedId) {
+                SETTINGS = collectSettingsFromForm();
+                updateSettingValueLabels();
+                applySettingsToViewer(false);
+                rebuildHotspotDom();
+                if (geometryControlIds.has(changedId)) {
+                    scheduleGeometryReload();
+                }
+            }
+
+            // -------------------------
+            // Media Upload Handlers
+            // -------------------------
+            uploadMediaBtn.addEventListener("click", () => fMediaUpload.click());
+            uploadModelBtn?.addEventListener("click", () => fModelUpload.click());
+
+            const MODEL_TEXTURE_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+            const MTL_TEXTURE_KEYS = new Set(["map_ka", "map_kd", "map_ks", "map_ke", "map_ns", "map_d", "map_bump", "bump", "disp", "decal"]);
+
+            function getFileExt(name) {
+                const match = String(name || "").toLowerCase().match(/\.[^.]+$/);
+                return match ? match[0] : "";
+            }
+
+            function getTextureBaseName(value) {
+                return String(value || "").replace(/\\/g, "/").split("/").pop();
+            }
+
+            function parseMtlTextureReferences(mtlText) {
+                const refs = [];
+                String(mtlText || "").split(/\r?\n/).forEach(line => {
+                    const match = line.match(/^\s*(\S+)\s+(.+)$/);
+                    if (!match) return;
+                    const key = match[1].toLowerCase();
+                    if (!MTL_TEXTURE_KEYS.has(key)) return;
+                    const tokens = match[2].trim().split(/\s+/).filter(Boolean);
+                    const textureToken = [...tokens].reverse().find(token => MODEL_TEXTURE_EXTS.has(getFileExt(token)));
+                    if (textureToken) refs.push(getTextureBaseName(textureToken));
+                });
+                return [...new Set(refs)];
+            }
+
+            function checklistRow(ok, text, danger = false) {
+                const color = ok ? "#7ee787" : (danger ? "#ff8a8a" : "#ffd166");
+                const icon = ok ? "✓" : (danger ? "!" : "•");
+                return `<div style="color:${color}; margin:3px 0;">${icon} ${text}</div>`;
+            }
+
+            async function analyzeModelSelection(files) {
+                const objFiles = files.filter(file => getFileExt(file.name) === ".obj");
+                const mtlFiles = files.filter(file => getFileExt(file.name) === ".mtl");
+                const singleModelFiles = files.filter(file => [".glb", ".fbx"].includes(getFileExt(file.name)));
+                const textureFiles = files.filter(file => MODEL_TEXTURE_EXTS.has(getFileExt(file.name)));
+                const textureNames = new Set(textureFiles.map(file => file.name));
+                const isObjBundle = objFiles.length > 0;
+                let mtlRefs = [];
+                let missingRefs = [];
+
+                if (mtlFiles[0]) {
+                    const mtlText = await mtlFiles[0].text();
+                    mtlRefs = parseMtlTextureReferences(mtlText);
+                    missingRefs = mtlRefs.filter(ref => !textureNames.has(ref));
+                }
+
+                const errors = [];
+                if (isObjBundle) {
+                    if (objFiles.length !== 1) errors.push("กรุณาเลือกไฟล์ .obj เพียง 1 ไฟล์");
+                    if (mtlFiles.length !== 1) errors.push("ต้องมีไฟล์ .mtl คู่กับ OBJ");
+                    if (mtlRefs.length > 0 && missingRefs.length > 0) {
+                        errors.push(`ขาดไฟล์ texture ที่ MTL อ้างถึง: ${missingRefs.join(", ")}`);
+                    }
+                    if (mtlRefs.length === 0 && textureFiles.length > 0) {
+                        errors.push("ไฟล์ MTL ไม่พบ map_Kd หรือ texture reference จึงอาจไม่ใช้รูป texture");
+                    }
+                } else if (!(singleModelFiles.length === 1 && files.length === 1)) {
+                    errors.push("สำหรับ GLB/FBX ให้เลือกเพียง 1 ไฟล์ หรือเลือกชุด OBJ + MTL + texture");
+                }
+
+                return { files, objFiles, mtlFiles, singleModelFiles, textureFiles, isObjBundle, mtlRefs, missingRefs, errors };
+            }
+
+            function renderUploadChecklist(analysis) {
+                if (!modelPreviewBox) return;
+                const isObj = analysis.isObjBundle;
+                const rows = [];
+                if (isObj) {
+                    rows.push(checklistRow(analysis.objFiles.length === 1, `OBJ selected: ${analysis.objFiles.map(f => f.name).join(", ") || "ยังไม่ได้เลือก"}`, analysis.objFiles.length !== 1));
+                    rows.push(checklistRow(analysis.mtlFiles.length === 1, `MTL selected: ${analysis.mtlFiles.map(f => f.name).join(", ") || "ยังไม่ได้เลือก"}`, analysis.mtlFiles.length !== 1));
+                    rows.push(checklistRow(analysis.textureFiles.length > 0, `Texture files selected: ${analysis.textureFiles.length ? analysis.textureFiles.map(f => f.name).join(", ") : "ยังไม่ได้เลือก"}`, analysis.mtlRefs.length > 0));
+                    rows.push(checklistRow(analysis.mtlRefs.length > 0, `MTL texture references detected: ${analysis.mtlRefs.length ? analysis.mtlRefs.join(", ") : "ไม่พบ map_Kd/texture"}`, false));
+                    rows.push(checklistRow(analysis.missingRefs.length === 0, `Missing texture references: ${analysis.missingRefs.length ? analysis.missingRefs.join(", ") : "ไม่มี"}`, analysis.missingRefs.length > 0));
+                } else {
+                    rows.push(checklistRow(analysis.singleModelFiles.length === 1, `Model file selected: ${analysis.singleModelFiles.map(f => f.name).join(", ") || "ยังไม่ได้เลือก"}`, analysis.singleModelFiles.length !== 1));
+                }
+
+                modelPreviewBox.style.display = "block";
+                modelPreviewBox.innerHTML = `
+                    <div style="font-weight:700; margin-bottom:6px;">ตรวจสอบไฟล์โมเดลก่อนอัปโหลด</div>
+                    ${rows.join("")}
+                    ${analysis.errors.length ? `<div style="margin-top:8px; color:#ff8a8a;">${analysis.errors.join("<br>")}</div>` : `<div style="margin-top:8px; color:#7ee787;">พร้อมอัปโหลด</div>`}
+                `;
+            }
+
+            function isObjModelReady(model) {
+                return !!(model && model.format === "obj" && model.src && model.mtl && model.resourcePath);
+            }
+
+            function validateCurrentModelBeforeSave() {
+                if (!currentModel || !currentModel.src) return true;
+                if (currentModel.format !== "obj") return true;
+                if (!isObjModelReady(currentModel)) {
+                    alert("โมเดล OBJ ยังไม่สมบูรณ์: ต้องมี OBJ, MTL และ resourcePath กรุณาอัปโหลดชุดไฟล์ใหม่");
+                    return false;
+                }
+                return true;
+            }
+
+            function disposeModelPreviewRenderer() {
+                if (modelPreviewObject) {
+                    modelPreviewObject.traverse(child => {
+                        child.geometry?.dispose?.();
+                        const materials = Array.isArray(child.material) ? child.material : [child.material];
+                        materials.forEach(material => {
+                            material?.map?.dispose?.();
+                            material?.dispose?.();
+                        });
+                    });
+                    modelPreviewObject = null;
+                }
+                if (modelPreviewRenderer) {
+                    modelPreviewRenderer.dispose();
+                    modelPreviewRenderer.domElement?.remove();
+                    modelPreviewRenderer = null;
+                }
+            }
+
+            async function renderUploadedObjPreview(model) {
+                const previewHost = document.getElementById("uploadedObjPreview");
+                if (!previewHost || model.format !== "obj") return;
+                disposeModelPreviewRenderer();
+
+                try {
+                    const manager = new THREE.LoadingManager();
+                    manager.onError = (url) => {
+                        console.error("OBJ preview asset failed:", url);
+                    };
+                    manager.setURLModifier(url => {
+                        const normalizedUrl = String(url || "").replace(/\\/g, "/");
+                        if (/\.(jpg|jpeg|png|webp)$/i.test(normalizedUrl) && model.resourcePath) {
+                            return encodeURI(model.resourcePath + normalizedUrl.split("/").pop());
+                        }
+                        return encodeURI(normalizedUrl);
+                    });
+
+                    const mtlLoader = new MTLLoader(manager);
+                    mtlLoader.setResourcePath(model.resourcePath);
+                    const materials = await mtlLoader.loadAsync(model.mtl);
+                    materials.preload();
+
+                    const objLoader = new OBJLoader(manager);
+                    objLoader.setMaterials(materials);
+                    const object = await objLoader.loadAsync(model.src);
+                    modelPreviewObject = object;
+
+                    object.traverse(child => {
+                        if (!child.isMesh) return;
+                        const materials = Array.isArray(child.material) ? child.material : [child.material];
+                        materials.forEach(material => {
+                            material.side = THREE.DoubleSide;
+                            if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
+                            material.needsUpdate = true;
+                        });
+                    });
+
+                    const scenePreview = new THREE.Scene();
+                    scenePreview.background = new THREE.Color(0x05070a);
+                    scenePreview.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.5));
+                    const light = new THREE.DirectionalLight(0xffffff, 1.1);
+                    light.position.set(2, 4, 3);
+                    scenePreview.add(light);
+                    scenePreview.add(object);
+
+                    const box = new THREE.Box3().setFromObject(object);
+                    const size = box.getSize(new THREE.Vector3());
+                    const center = box.getCenter(new THREE.Vector3());
+                    object.position.sub(center);
+                    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+
+                    const cameraPreview = new THREE.PerspectiveCamera(45, 1.5, 0.01, Math.max(1000, maxDim * 20));
+                    cameraPreview.position.set(maxDim * 0.9, maxDim * 0.7, maxDim * 1.6);
+                    cameraPreview.lookAt(0, 0, 0);
+
+                    modelPreviewRenderer = new THREE.WebGLRenderer({ antialias: true });
+                    modelPreviewRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                    modelPreviewRenderer.setSize(240, 160, false);
+                    modelPreviewRenderer.outputColorSpace = THREE.SRGBColorSpace;
+                    previewHost.innerHTML = "";
+                    previewHost.appendChild(modelPreviewRenderer.domElement);
+                    modelPreviewRenderer.render(scenePreview, cameraPreview);
+                } catch (err) {
+                    console.error("OBJ preview failed:", err);
+                    previewHost.innerHTML = `<div style="color:#ff8a8a;">พรีวิว OBJ ไม่สำเร็จ: ${err.message}</div>`;
+                }
+            }
+
+            fMediaUpload.addEventListener("change", async (e) => {
+                const files = e.target.files;
+                if (!files.length) return;
+                
+                uploadMediaBtn.textContent = "⏳ กำลังอัพโหลด...";
+                uploadMediaBtn.disabled = true;
+                setStatus("กำลังอัพโหลดไฟล์...");
+                
+                for(let file of files) {
+                    try {
+                        const res = await fetch(`/api/upload?name=${encodeURIComponent(file.name)}`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/octet-stream" },
+                            body: file 
+                        }).then(r => r.json());
+                        
+                        if(res.ok && res.url) {
+                            currentMedia.push(res.url);
+                        }
+                    } catch(err) {
+                        console.error("Upload error:", err);
+                        alert("อัพโหลดไฟล์ " + file.name + " ไม่สำเร็จ");
+                    }
+                }
+                
+                fMediaUpload.value = "";
+                renderMediaPreview();
+                uploadMediaBtn.textContent = "📁 คลิกเพื่ออัพโหลดไฟล์เพิ่ม";
+                uploadMediaBtn.disabled = false;
+                setStatus("อัพโหลดสำเร็จ ✅");
+            });
+
+            fModelUpload?.addEventListener("change", async (e) => {
+                const files = Array.from(e.target.files || []);
+                if (!files.length) return;
+
+                const analysis = await analyzeModelSelection(files);
+                renderUploadChecklist(analysis);
+                if (analysis.errors.length) {
+                    alert("ตรวจสอบไฟล์โมเดลไม่ผ่าน:\n" + analysis.errors.join("\n"));
+                    fModelUpload.value = "";
+                    return;
+                }
+
+                uploadModelBtn.textContent = "Uploading model...";
+                uploadModelBtn.disabled = true;
+                setStatus(analysis.isObjBundle ? "Uploading OBJ bundle..." : "Uploading model...");
+
+                try {
+                    const formData = new FormData();
+                    files.forEach(file => formData.append("files", file, file.name));
+
+                    const res = await fetch(`/api/upload-model?name=${encodeURIComponent(files[0].name)}`, {
+                        method: "POST",
+                        body: formData
+                    }).then(r => r.json());
+
+                    if (!res.ok || !res.url) {
+                        const details = Array.isArray(res.details) ? `: ${res.details.join(", ")}` : "";
+                        throw new Error((res.error || "Upload model failed") + details);
+                    }
+
+                    currentModel = {
+                        src: res.url,
+                        format: res.format || "glb",
+                        sourceFormat: res.sourceFormat || "glb",
+                        converted: !!res.converted,
+                        mtl: res.mtl || "",
+                        resourcePath: res.resourcePath || "",
+                        textures: Array.isArray(res.textures) ? res.textures : []
+                    };
+                    renderModelPreview();
+                    await renderUploadedObjPreview(currentModel);
+                    setStatus("Model upload complete");
+                } catch (err) {
+                    console.error("Model upload error:", err);
+                    alert("Model upload failed: " + err.message);
+                } finally {
+                    fModelUpload.value = "";
+                    uploadModelBtn.textContent = "Upload 3D Model";
+                    uploadModelBtn.disabled = false;
+                }
+            });
+
+            function renderMediaPreview() {
+                mediaPreviewList.innerHTML = "";
+                currentMedia.forEach((url, idx) => {
+                    const box = document.createElement("div");
+                    box.style = "position:relative; width:60px; height:60px; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,0.2); background:#000;";
+
+                    const isVideo = url.match(/\.(mp4|webm|ogg|mov)$/i);
+                    if (isVideo) {
+                        const v = document.createElement("video");
+                        v.src = encodeURI(url);
+                        v.style = "width:100%; height:100%; object-fit:cover;";
+                        box.appendChild(v);
+                    } else {
+                        const img = document.createElement("img");
+                        img.src = encodeURI(url);
+                        img.style = "width:100%; height:100%; object-fit:cover;";
+                        box.appendChild(img);
+                    }
+
+                    const delBtn = document.createElement("div");
+                    delBtn.textContent = "✕";
+                    delBtn.style = "position:absolute; top:2px; right:2px; background:rgba(255,0,0,0.8); color:#fff; font-size:10px; padding:2px 5px; border-radius:4px; cursor:pointer;";
+                    delBtn.onclick = () => {
+                        currentMedia.splice(idx, 1);
+                        renderMediaPreview();
+                    };
+                    box.appendChild(delBtn);
+                    mediaPreviewList.appendChild(box);
+                });
+            }
+
+            function renderModelPreview() {
+                if (!modelPreviewBox) return;
+                if (!currentModel || !currentModel.src) {
+                    disposeModelPreviewRenderer();
+                    modelPreviewBox.style.display = "none";
+                    modelPreviewBox.innerHTML = "";
+                    return;
+                }
+
+                const sourceLabel = currentModel.format === "obj"
+                    ? "OBJ + MTL + textures"
+                    : currentModel.converted
+                        ? `${String(currentModel.sourceFormat || "file").toUpperCase()} -> GLB`
+                        : "GLB";
+
+                modelPreviewBox.style.display = "block";
+                modelPreviewBox.innerHTML = `
+                    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+                        <div>
+                            <div><b>Model:</b> ${currentModel.src}</div>
+                            <div class="muted small">${sourceLabel}</div>
+                        </div>
+                        <button type="button" class="btn danger" id="removeModelBtn" style="padding:6px 10px;">ลบ</button>
+                    </div>
+                `;
+
+                if (currentModel.format === "obj") {
+                    const detail = document.createElement("div");
+                    detail.style.marginTop = "8px";
+                    detail.innerHTML = `
+                        <div class="muted small"><b>OBJ:</b> ${currentModel.src}</div>
+                        <div class="muted small"><b>MTL:</b> ${currentModel.mtl || "missing"}</div>
+                        <div class="muted small"><b>Textures:</b> ${(currentModel.textures || []).join(", ") || "ไม่พบ texture"}</div>
+                        <div class="muted small"><b>Status:</b> ${isObjModelReady(currentModel) ? "พร้อมบันทึก" : "ยังไม่พร้อมบันทึก"}</div>
+                        <div id="uploadedObjPreview" style="margin-top:10px;"></div>
+                    `;
+                    modelPreviewBox.appendChild(detail);
+                }
+
+                document.getElementById("removeModelBtn")?.addEventListener("click", () => {
+                    currentModel = null;
+                    disposeModelPreviewRenderer();
+                    renderModelPreview();
+                });
+            }
+
+            // -------------------------
+            // Runtime data (loaded from server)
+            // -------------------------
+            let SETTINGS = null;
+            let HOTSPOTS = null;
+
+            // -------------------------
+            // Three.js viewer (admin)
+            // -------------------------
+            const canvas = document.getElementById("viewer");
+            const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.outputColorSpace = THREE.SRGBColorSpace; // สีตรงกับ index
+
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 2000);
+
+            const controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.rotateSpeed = 0.5;
+            controls.enableZoom = false;
+            controls.enablePan = false;
+
+            let mesh = null;
+            let currentTexture = null;
+            let currentSceneIndex = 0;
+            let selectedHotspotIndex = -1;
+            let currentMode = "sphere"; // เพิ่มตัวแปรบันทึกโหมด
+            
+            const raycaster = new THREE.Raycaster();
+            const mouse = new THREE.Vector2();
+
+            function resize() {
+                const rect = canvas.getBoundingClientRect();
+                renderer.setSize(rect.width, rect.height, false);
+                camera.aspect = rect.width / rect.height;
+                camera.updateProjectionMatrix();
+            }
+            window.addEventListener("resize", resize);
+
+            function degToRad(d) { return d * Math.PI / 180; }
+            function radToDeg(r) { return r * 180 / Math.PI; }
+
+            function normalizeDeg(d) {
+                let x = d % 360;
+                if (x > 180) x -= 360;
+                if (x < -180) x += 360;
+                return x;
+            }
+
+            function getCurrentRoom() {
+                return SCENES[currentSceneIndex] || null;
+            }
+
+            function getCurrentRoomKey() {
+                const room = getCurrentRoom();
+                return room ? String(room.id) : null;
+            }
+
+            // --- 1. แปลงพิกัด yaw/pitch เป็น 3D ให้เหมือนหน้า index เป๊ะๆ ---
+            function yawPitchToWorld(yawDeg, pitchDeg) {
+                const radius = (currentMode === "sphere") 
+                    ? (SETTINGS?.pano?.sphere?.hotspotRadius ?? 420) 
+                    : (SETTINGS?.pano?.cylinder?.hotspotRadius ?? 240);
+
+                const yaw = degToRad(yawDeg);
+                const pitch = degToRad(pitchDeg);
+                const x = radius * Math.sin(yaw) * Math.cos(pitch);
+                const y = radius * Math.sin(pitch);
+                const z = -radius * Math.cos(yaw) * Math.cos(pitch);
+                return new THREE.Vector3(x, y, z);
+            }
+
+            // --- 2. แปลง 3D กลับเป็น yaw/pitch (เวลาเอาเมาส์คลิก) ---
+            function worldToYawPitch(vec) {
+                const radius = Math.sqrt(vec.x*vec.x + vec.y*vec.y + vec.z*vec.z);
+                const pitch = Math.asin(vec.y / radius);
+                const yaw = Math.atan2(vec.x, -vec.z);
+                return { yaw: radToDeg(yaw), pitch: radToDeg(pitch) };
+            }
+
+            // --- 3. คำนวณทิศทาง (บวก offset และ invert) เหมือน index ---
+            function applyYawRules(yawRaw) {
+                let y = Number(yawRaw || 0);
+                if (SETTINGS?.hotspot?.invertYaw) y = -y;
+                y += Number(SETTINGS?.hotspot?.yawOffset || 0);
+                return normalizeDeg(y);
+            }
+
+            // --- 4. แปลงทิศทางกลับเพื่อเอาไปบันทึกลง JSON ---
+            function reverseApplyYaw(visualYaw) {
+                let y = visualYaw - Number(SETTINGS?.hotspot?.yawOffset || 0);
+                if (SETTINGS?.hotspot?.invertYaw) y = -y;
+                return normalizeDeg(y);
+            }
+
+            // --- 5. สร้างรูปทรงตามอัตราส่วนภาพเป๊ะๆ (ลบการสร้างแบบเก่าทิ้ง) ---
+            function createGeometryByMode(ratio) {
+                const mode = SETTINGS?.pano?.mode || "auto";
+                const useSphere = (mode === "sphere") || (mode === "auto" && ratio >= 1.85 && ratio <= 2.15);
+
+                if (useSphere) {
+                    currentMode = "sphere";
+                    const s = SETTINGS?.pano?.sphere || { radius: 500, widthSegments: 128, heightSegments: 96 };
+                    const geo = new THREE.SphereGeometry(s.radius, s.widthSegments, s.heightSegments);
+                    geo.scale(-1, 1, 1);
+                    return geo;
+                } else {
+                    currentMode = "cylinder";
+                    const c = SETTINGS?.pano?.cylinder || { radius: 260, height: 320, radialSegments: 192 };
+                    const geo = new THREE.CylinderGeometry(c.radius, c.radius, c.height, c.radialSegments, 1, true);
+                    geo.scale(-1, 1, 1);
+                    return geo;
+                }
+            }
+
+            async function loadSceneTexture(file) {
+                const gl = renderer.getContext();
+                const img = await loadImage(file);
+                const prepared = resizeForGPU(img, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+                const tex = new THREE.CanvasTexture(prepared.source);
+                tex.colorSpace = THREE.SRGBColorSpace;
+                tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                tex.generateMipmaps = true;
+                tex.needsUpdate = true;
+                return { tex, ratio: prepared.width / prepared.height };
+            }
+
+            function loadImage(url) {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.onload = () => resolve(img);
+                    img.onerror = () => reject(new Error("Load image failed: " + url));
+                    img.src = encodeURI(url);
+                });
+            }
+
+            function resizeForGPU(img, maxTex) {
+                const w = img.naturalWidth || img.width;
+                const h = img.naturalHeight || img.height;
+                const safeMax = Math.max(1024, Math.floor(maxTex * 0.95));
+                let scale = 1;
+                if (w > safeMax || h > safeMax) scale = Math.min(safeMax / w, safeMax / h);
+                const outW = Math.max(1, Math.floor(w * scale));
+                const outH = Math.max(1, Math.floor(h * scale));
+                if (scale === 1) return { source: img, width: w, height: h };
+
+                const c = document.createElement("canvas");
+                c.width = outW;
+                c.height = outH;
+                const ctx = c.getContext("2d", { alpha: false });
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = "high";
+                ctx.drawImage(img, 0, 0, outW, outH);
+                return { source: c, width: outW, height: outH };
+            }
+
+            async function loadTexture(file) {
+                const loader = new THREE.TextureLoader();
+                return new Promise((resolve, reject) => {
+                    loader.load(file, (tex) => {
+                        tex.colorSpace = THREE.SRGBColorSpace; // สีตรงกับ index
+                        tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                        resolve(tex);
+                    }, undefined, reject);
+                });
+            }
+
+            function clearHotspotDom() {
+                hotspotLayer.innerHTML = "";
+            }
+
+            function rebuildHotspotDom() {
+                clearHotspotDom();
+                const roomKey = getCurrentRoomKey();
+                const list = (roomKey && HOTSPOTS && HOTSPOTS[roomKey]) ? HOTSPOTS[roomKey] : [];
+                list.forEach((hs, idx) => {
+                    const holder = document.createElement("div");
+                    holder.className = "hotspot-holder";
+                    holder.style.position = "absolute";
+                    holder.style.left = "0px";
+                    holder.style.top = "0px";
+
+                    const isPortal = (hs.targetScene !== undefined && hs.targetScene !== null && hs.targetScene !== "none");
+
+                    const dot = document.createElement("div");
+                    dot.className = "hotspot-dot" + (idx === selectedHotspotIndex ? " sel" : "") + (isPortal ? " portal" : "");
+                    dot.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        selectHotspot(idx);
+                    });
+
+                    const label = document.createElement("div");
+                    label.className = "hotspot-label";
+                    label.textContent = hs.label || ("Hotspot " + (idx + 1));
+
+                    holder.appendChild(dot);
+                    holder.appendChild(label);
+                    hotspotLayer.appendChild(holder);
+                });
+            }
+
+            function updateHotspotDomPositions() {
+                const roomKey = getCurrentRoomKey();
+                const list = (roomKey && HOTSPOTS && HOTSPOTS[roomKey]) ? HOTSPOTS[roomKey] : [];
+                const holders = hotspotLayer.querySelectorAll(".hotspot-holder");
+                const rect = canvas.getBoundingClientRect();
+                const width = rect.width;
+                const height = rect.height;
+
+                const frontDot = SETTINGS?.hotspot?.frontDotThreshold ?? 0.15;
+                const margin = SETTINGS?.hotspot?.showMarginPx ?? 40;
+
+                list.forEach((hs, idx) => {
+                    const holder = holders[idx];
+                    if (!holder) return;
+
+                    const yaw = applyYawRules(Number(hs.yaw || 0));
+                    const pitch = (SETTINGS?.controls?.lockHorizontal) ? 0 : Number(hs.pitch || 0);
+
+                    const p = yawPitchToWorld(yaw, pitch);
+
+                    const v = p.clone().project(camera);
+                    const x = (v.x * 0.5 + 0.5) * width;
+                    const y = (-v.y * 0.5 + 0.5) * height;
+
+                    const camForward = new THREE.Vector3();
+                    camera.getWorldDirection(camForward);
+                    const toPoint = p.clone().sub(camera.position).normalize();
+                    const dot = camForward.dot(toPoint);
+
+                    const inFront = dot > frontDot;
+                    const inBounds = x >= -margin && x <= (width + margin) && y >= -margin && y <= (height + margin);
+
+                    holder.style.display = (inFront && inBounds) ? "block" : "none";
+                    holder.style.left = x + "px";
+                    holder.style.top = y + "px";
+                });
+            }
+
+            function buildHotspotList() {
+                hotspotList.innerHTML = "";
+                const roomKey = getCurrentRoomKey();
+                const list = (roomKey && HOTSPOTS && HOTSPOTS[roomKey]) ? HOTSPOTS[roomKey] : [];
+                if (list.length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "item";
+                    empty.innerHTML = `<span class="muted">ยังไม่มี hotspot ในห้องนี้</span>`;
+                    hotspotList.appendChild(empty);
+                    return;
+                }
+
+                list.forEach((hs, idx) => {
+                    const isPortal = (hs.targetScene !== undefined && hs.targetScene !== null && hs.targetScene !== "none");
+                    const icon = isPortal ? "🚪" : "ℹ️";
+
+                    const el = document.createElement("div");
+                    el.className = "item";
+                    el.innerHTML = `<div>
+          <div><b>${icon} ${(hs.label || ("Hotspot " + (idx + 1)))}</b></div>
+          <div class="muted small">yaw:${Number(hs.yaw || 0).toFixed(1)} • pitch:${Number(hs.pitch || 0).toFixed(1)}</div>
+        </div>
+        <div class="badge">${hs.id || ("hs-" + idx)}</div>`;
+                    el.addEventListener("click", () => selectHotspot(idx));
+                    hotspotList.appendChild(el);
+                });
+            }
+
+            function fillForm(hs) {
+                fLabel.value = hs.label || "";
+                fYaw.value = hs.yaw ?? 0;
+                fPitch.value = hs.pitch ?? 0;
+                fTargetScene.value = (hs.targetScene !== undefined && hs.targetScene !== null) ? String(hs.targetScene) : "none";
+                fTitle.value = hs.title || "";
+                fText.value = hs.text || "";
+                fAudio.value = hs.audio || "";
+
+                currentMedia = Array.isArray(hs.media) ? [...hs.media] : (hs.image ? [hs.image] : []);
+                renderMediaPreview();
+                currentModel = hs.model && hs.model.src ? { ...hs.model } : null;
+                renderModelPreview();
+                renderUploadedObjPreview(currentModel || {}).catch(err => console.error("OBJ preview failed:", err));
+            }
+
+            function clearForm() {
+                selectedHotspotIndex = -1;
+                fLabel.value = "";
+                fYaw.value = "0";
+                fPitch.value = "0";
+                fTargetScene.value = "none";
+                fTitle.value = "";
+                fText.value = "";
+                fAudio.value = "";
+
+                currentMedia = [];
+                renderMediaPreview();
+                currentModel = null;
+                renderModelPreview();
+            }
+
+            function selectHotspot(idx) {
+                selectedHotspotIndex = idx;
+                const roomKey = getCurrentRoomKey();
+                const list = (roomKey && HOTSPOTS && HOTSPOTS[roomKey]) ? HOTSPOTS[roomKey] : [];
+                const hs = list[idx];
+                if (!hs) return;
+
+                fillForm(hs);
+                rebuildHotspotDom();
+                buildHotspotList();
+                setStatus("เลือก hotspot แล้ว ✅");
+            }
+
+            async function loadScene(sceneIndex) {
+                if (!SCENES.length || !SCENES[sceneIndex]) return;
+                currentSceneIndex = sceneIndex;
+                selectedHotspotIndex = -1;
+                clearForm();
+
+                sceneNamePill.textContent = `${SCENES[sceneIndex].name} (${SCENES[sceneIndex].file})`;
+                sceneSelect.value = String(SCENES[sceneIndex].id);
+
+                if (mesh) {
+                    scene.remove(mesh);
+                    mesh.geometry?.dispose?.();
+                    mesh.material?.dispose?.();
+                    mesh = null;
+                }
+
+                try {
+                    const { tex, ratio } = await loadSceneTexture(SCENES[sceneIndex].file);
+                    const geo = createGeometryByMode(ratio);
+                    
+                    if (currentTexture) currentTexture.dispose();
+                    mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex }));
+                    currentTexture = tex;
+                    scene.add(mesh);
+
+                    camera.position.set(0, 0, 0.1);
+                    controls.target.set(0, 0, 0);
+                    controls.update();
+
+                    rebuildHotspotDom();
+                    buildHotspotList();
+
+                    setStatus("โหลดฉากแล้ว ✅");
+                } catch (err) {
+                    console.error(err);
+                    setStatus("โหลดรูปไม่สำเร็จ (ตรวจชื่อไฟล์/พาธ) ❌");
+                }
+            }
+
+            // -------------------------
+            // Settings I/O
+            // -------------------------
+            async function fetchJSON(url) {
+                const r = await fetch(url, { cache: "no-store" });
+                if (!r.ok) throw new Error(url + " => " + r.status);
+                return r.json();
+            }
+
+            async function postJSON(url, body) {
+                const r = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body, null, 2)
+                });
+                if (!r.ok) throw new Error(url + " => " + r.status);
+                return r.json();
+            }
+
+            async function loadFromServer() {
+                SETTINGS = await fetchJSON("/api/settings");
+                HOTSPOTS = await fetchJSON("/api/hotspots");
+            }
+
+            function fillSettingsForm() {
+                sFov.value = SETTINGS.camera.fov;
+                sZoom.value = SETTINGS.camera.zoom;
+
+                sRotateSpeed.value = SETTINGS.controls.rotateSpeed;
+                sLock.value = String(SETTINGS.controls.lockHorizontal);
+                sEnableZoom.value = String(SETTINGS.controls.enableZoom);
+                sAutoRotateSpeed.value = SETTINGS.controls.autoRotateSpeed;
+
+                sYawOffset.value = SETTINGS.hotspot.yawOffset;
+                sInvertYaw.value = String(SETTINGS.hotspot.invertYaw);
+                sFrontDot.value = SETTINGS.hotspot.frontDotThreshold;
+                sMargin.value = SETTINGS.hotspot.showMarginPx;
+
+                sMode.value = SETTINGS.pano.mode;
+                sSphereRadius.value = SETTINGS.pano.sphere.radius;
+                sSphereHotR.value = SETTINGS.pano.sphere.hotspotRadius;
+
+                sCylRadius.value = SETTINGS.pano.cylinder.radius;
+                sCylHeight.value = SETTINGS.pano.cylinder.height;
+                sCylHotR.value = SETTINGS.pano.cylinder.hotspotRadius;
+                updateSettingValueLabels();
+            }
+
+            function collectSettingsFromForm() {
+                const next = JSON.parse(JSON.stringify(SETTINGS));
+                next.camera.fov = Number(sFov.value);
+                next.camera.zoom = Number(sZoom.value);
+
+                next.controls.rotateSpeed = Number(sRotateSpeed.value);
+                next.controls.lockHorizontal = (sLock.value === "true");
+                next.controls.enableZoom = (sEnableZoom.value === "true");
+                next.controls.autoRotateSpeed = Number(sAutoRotateSpeed.value);
+
+                next.hotspot.yawOffset = Number(sYawOffset.value);
+                next.hotspot.invertYaw = (sInvertYaw.value === "true");
+                next.hotspot.frontDotThreshold = Number(sFrontDot.value);
+                next.hotspot.showMarginPx = Number(sMargin.value);
+
+                next.pano.mode = sMode.value;
+                next.pano.sphere.radius = Number(sSphereRadius.value);
+                next.pano.sphere.hotspotRadius = Number(sSphereHotR.value);
+
+                next.pano.cylinder.radius = Number(sCylRadius.value);
+                next.pano.cylinder.height = Number(sCylHeight.value);
+                next.pano.cylinder.hotspotRadius = Number(sCylHotR.value);
+
+                return next;
+            }
+
+            function applySettingsToViewer(reloadScene = true) {
+                camera.fov = Number(SETTINGS.camera.fov);
+                camera.zoom = Number(SETTINGS.camera.zoom);
+                camera.near = Number(SETTINGS.camera.near || 0.4);
+                camera.far = Number(SETTINGS.camera.far || 1000);
+                camera.updateProjectionMatrix();
+
+                controls.rotateSpeed = Number(SETTINGS.controls.rotateSpeed);
+                controls.enableZoom = !!SETTINGS.controls.enableZoom;
+                controls.autoRotateSpeed = Number(SETTINGS.controls.autoRotateSpeed || 0.4);
+
+                if (SETTINGS.controls.lockHorizontal) {
+                    controls.minPolarAngle = Math.PI / 2;
+                    controls.maxPolarAngle = Math.PI / 2;
+                } else {
+                    controls.minPolarAngle = 0.0001;
+                    controls.maxPolarAngle = Math.PI - 0.0001;
+                }
+                if (reloadScene) {
+                    loadScene(currentSceneIndex);
+                }
+            }
+
+            async function applySettingsAndSave() {
+                try {
+                    SETTINGS = collectSettingsFromForm();
+                    await postJSON("/api/settings", SETTINGS);
+                    applySettingsToViewer();
+                    setStatus("Apply Settings แล้ว ✅ (บันทึก settings.json)");
+                } catch (err) {
+                    console.error(err);
+                    setStatus("บันทึก settings ไม่สำเร็จ ❌");
+                }
+            }
+
+            // -------------------------
+            // Hotspots I/O
+            // -------------------------
+            function ensureRoomKey() {
+                const k = getCurrentRoomKey();
+                if (!k) throw new Error("No room selected");
+                if (!HOTSPOTS[k]) HOTSPOTS[k] = [];
+                return k;
+            }
+
+            function collectHotspotFromForm() {
+                const roomKey = ensureRoomKey();
+                const hs = {
+                    id: (selectedHotspotIndex >= 0)
+                        ? HOTSPOTS[roomKey][selectedHotspotIndex].id
+                        : `hs-${roomKey}-${Date.now()}`,
+                    label: fLabel.value.trim() || "Hotspot",
+                    yaw: Number(fYaw.value || 0),
+                    pitch: Number(fPitch.value || 0),
+                    targetScene: fTargetScene.value === "none" ? null : fTargetScene.value, // บันทึกเป้าหมายการวาร์ป
+                    title: fTitle.value.trim() || "",
+                    text: fText.value || "",
+                    media: [...currentMedia], 
+                    model: currentModel && currentModel.src ? { ...currentModel } : null,
+                    audio: (fAudio.value || "").trim(),
+                };
+                if (SETTINGS.controls.lockHorizontal) {
+                    hs.pitch = 0;
+                }
+                return hs;
+            }
+
+            async function saveHotspot() {
+                try {
+                    const k = ensureRoomKey();
+                    const list = HOTSPOTS[k];
+
+                    if (!validateCurrentModelBeforeSave()) return;
+
+                    const hs = collectHotspotFromForm();
+
+                    if (selectedHotspotIndex >= 0) {
+                        list[selectedHotspotIndex] = hs;
+                    } else {
+                        list.push(hs);
+                        selectedHotspotIndex = list.length - 1;
+                    }
+
+                    const cleanAll = {};
+                    Object.keys(HOTSPOTS).forEach(key => {
+                        cleanAll[key] = HOTSPOTS[key].map(x => ({
+                            id: x.id,
+                            label: x.label,
+                            yaw: Number(x.yaw || 0),
+                            pitch: Number(x.pitch || 0),
+                            targetScene: x.targetScene || null, // เขียนค่าลง JSON
+                            title: x.title || "",
+                            text: x.text || "",
+                            media: Array.isArray(x.media) ? x.media : (x.image ? [x.image] : []),
+                            model: x.model && x.model.src ? {
+                                src: x.model.src,
+                                format: x.model.format || "glb",
+                                sourceFormat: x.model.sourceFormat || "glb",
+                                converted: !!x.model.converted,
+                                mtl: x.model.mtl || "",
+                                resourcePath: x.model.resourcePath || "",
+                                textures: Array.isArray(x.model.textures) ? x.model.textures : []
+                            } : null,
+                            audio: x.audio || "",
+                        }));
+                    });
+
+                    await postJSON("/api/hotspots", cleanAll);
+                    HOTSPOTS = cleanAll;
+
+                    rebuildHotspotDom();
+                    buildHotspotList();
+                    setStatus("บันทึก hotspot แล้ว ✅");
+                } catch (err) {
+                    console.error(err);
+                    setStatus("บันทึก hotspot ไม่สำเร็จ ❌");
+                }
+            }
+
+            async function deleteHotspot() {
+                try {
+                    const k = ensureRoomKey();
+                    const list = HOTSPOTS[k];
+                    if (selectedHotspotIndex < 0 || !list[selectedHotspotIndex]) {
+                        setStatus("ยังไม่ได้เลือก hotspot");
+                        return;
+                    }
+                    list.splice(selectedHotspotIndex, 1);
+                    selectedHotspotIndex = -1;
+                    clearForm();
+
+                    const cleanAll = {};
+                    Object.keys(HOTSPOTS).forEach(key => {
+                        cleanAll[key] = HOTSPOTS[key].map(x => ({
+                            id: x.id,
+                            label: x.label,
+                            yaw: Number(x.yaw || 0),
+                            pitch: Number(x.pitch || 0),
+                            targetScene: x.targetScene || null,
+                            title: x.title || "",
+                            text: x.text || "",
+                            media: Array.isArray(x.media) ? x.media : (x.image ? [x.image] : []),
+                            model: x.model && x.model.src ? {
+                                src: x.model.src,
+                                format: x.model.format || "glb",
+                                sourceFormat: x.model.sourceFormat || "glb",
+                                converted: !!x.model.converted,
+                                mtl: x.model.mtl || "",
+                                resourcePath: x.model.resourcePath || "",
+                                textures: Array.isArray(x.model.textures) ? x.model.textures : []
+                            } : null,
+                            audio: x.audio || "",
+                        }));
+                    });
+
+                    await postJSON("/api/hotspots", cleanAll);
+                    HOTSPOTS = cleanAll;
+
+                    rebuildHotspotDom();
+                    buildHotspotList();
+                    setStatus("ลบ hotspot แล้ว ✅");
+                } catch (err) {
+                    console.error(err);
+                    setStatus("ลบ hotspot ไม่สำเร็จ ❌");
+                }
+            }
+
+            // -------------------------
+            // Click to place/move hotspot
+            // -------------------------
+            function handleViewerClick(e) {
+                const rect = canvas.getBoundingClientRect();
+                const x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                const y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+                mouse.set(x, y);
+
+                raycaster.setFromCamera(mouse, camera);
+                if (!mesh) return;
+
+                const hits = raycaster.intersectObject(mesh, true);
+                if (!hits.length) return;
+
+                const point = hits[0].point;
+
+                const { yaw, pitch } = worldToYawPitch(point);
+                const visualYaw = normalizeDeg(yaw); 
+                const rawYaw = reverseApplyYaw(visualYaw); 
+                const outPitch = THREE.MathUtils.clamp(pitch, -90, 90);
+
+                hoverPill.textContent = `yaw: ${visualYaw.toFixed(1)} • pitch: ${outPitch.toFixed(1)}`;
+
+                if (selectedHotspotIndex >= 0) {
+                    fYaw.value = rawYaw.toFixed(1);
+                    fPitch.value = outPitch.toFixed(1);
+                    if (SETTINGS.controls.lockHorizontal) fPitch.value = "0";
+                    setStatus("ย้ายตำแหน่ง hotspot (กด Save/Update เพื่อบันทึก)");
+                } else {
+                    fYaw.value = rawYaw.toFixed(1);
+                    fPitch.value = outPitch.toFixed(1);
+                    if (SETTINGS.controls.lockHorizontal) fPitch.value = "0";
+                    setStatus("ปักตำแหน่งแล้ว (กรอกข้อมูล + กด Save)");
+                }
+            }
+            renderer.domElement.addEventListener("click", handleViewerClick);
+
+            // -------------------------
+            // Main loop
+            // -------------------------
+            function tick() {
+                controls.update();
+                updateHotspotDomPositions();
+                renderer.render(scene, camera);
+                requestAnimationFrame(tick);
+            }
+
+            // -------------------------
+            // Init
+            // -------------------------
+            async function init() {
+                setSidebarOpen(true);
+                sidebarToggle?.addEventListener("click", () => {
+                    setSidebarOpen(!document.body.classList.contains("sidebar-open"));
+                });
+                sidebarBackdrop?.addEventListener("click", () => setSidebarOpen(false));
+                window.addEventListener("keydown", (e) => {
+                    if (e.key === "Escape") setSidebarOpen(false);
+                });
+
+                try {
+                    await loadRooms();
+                    await loadFromServer();
+                    fillSettingsForm();
+                    showSettingsPage("camera");
+                    applySettingsToViewer(false);
+                    resize();
+
+                    if (SCENES.length > 0) {
+                        await loadScene(0);
+                    } else {
+                        sceneNamePill.textContent = "ไม่มีห้อง";
+                        clearHotspotDom();
+                        hotspotList.innerHTML = "";
+                    }
+
+                    tick();
+                    setStatus("พร้อมใช้งาน");
+                } catch (err) {
+                    console.error(err);
+                    sceneNamePill.textContent = "โหลดห้องไม่สำเร็จ";
+                    setStatus("เปิดหน้าแอดมินไม่สำเร็จ");
+                    return;
+                }
+
+                sceneSelect.addEventListener("change", () => {
+                    selectedHotspotIndex = -1;
+                    clearForm();
+                    const roomId = Number(sceneSelect.value);
+                    const sceneIndex = SCENES.findIndex(s => s.id === roomId);
+                    if (sceneIndex >= 0) {
+                        loadScene(sceneIndex);
+                    }
+                });
+
+                newBtn.addEventListener("click", () => {
+                    clearForm();
+                    rebuildHotspotDom();
+                    setStatus("พร้อมเพิ่ม hotspot ใหม่");
+                });
+
+                prevSceneBtn.addEventListener("click", () => {
+                    selectedHotspotIndex = -1;
+                    clearForm();
+                    if (SCENES.length) loadScene((currentSceneIndex - 1 + SCENES.length) % SCENES.length);
+                });
+
+                nextSceneBtn.addEventListener("click", () => {
+                    selectedHotspotIndex = -1;
+                    clearForm();
+                    if (SCENES.length) loadScene((currentSceneIndex + 1) % SCENES.length);
+                });
+
+                addRoomBtn.addEventListener("click", () => showRoomModal());
+                editRoomBtn.addEventListener("click", () => {
+                    const roomId = Number(sceneSelect.value);
+                    const room = ROOMS.find(r => r.id === roomId);
+                    if (room) showRoomModal(room);
+                    else alert("ไม่พบข้อมูลห้อง");
+                });
+                deleteRoomBtn.addEventListener("click", deleteRoom);
+                saveRoomBtn.addEventListener("click", saveRoom);
+                cancelRoomBtn.addEventListener("click", closeRoomModal);
+
+                document.addEventListener("keydown", (e) => {
+                    if (e.key === "Escape" && roomModal.classList.contains("is-active")) {
+                        closeRoomModal();
+                    }
+                });
+
+                openCamBtn?.addEventListener("click", () => showSettingsPage("camera"));
+                openPanoBtn?.addEventListener("click", () => showSettingsPage("pano"));
+                openHotspotBtn?.addEventListener("click", () => showSettingsPage("hotspot"));
+
+                settingsControls.forEach(control => {
+                    control.addEventListener("input", () => applySettingsRealtime(control.id));
+                    control.addEventListener("change", () => applySettingsRealtime(control.id));
+                });
+
+                applySettingsBtn.addEventListener("click", applySettingsAndSave);
+
+                reloadBtn.addEventListener("click", async () => {
+                    try {
+                        await loadRooms();
+                        await loadFromServer();
+                        fillSettingsForm();
+                        showSettingsPage("camera");
+                        applySettingsToViewer(false);
+                        if (SCENES.length > 0) {
+                            const nextIndex = Math.min(currentSceneIndex, SCENES.length - 1);
+                            await loadScene(nextIndex);
+                        } else {
+                            buildHotspotList();
+                            rebuildHotspotDom();
+                        }
+                        setStatus("โหลดข้อมูลใหม่แล้ว");
+                    } catch (err) {
+                        console.error(err);
+                        setStatus("โหลดข้อมูลใหม่ไม่สำเร็จ");
+                    }
+                });
+
+                saveBtn.addEventListener("click", saveHotspot);
+                deleteBtn.addEventListener("click", deleteHotspot);
+            }
+
+            init();
+        })();
+    </script>
+</body>
+
+</html>

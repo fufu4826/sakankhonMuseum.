@@ -1,0 +1,27 @@
+[
+  {
+    "id": 0,
+    "name": "ห้องที่ 1",
+    "file": "room1.jpg"
+  },
+  {
+    "id": 1,
+    "name": "ห้องที่ 2",
+    "file": "room2.jpg"
+  },
+  {
+    "id": 2,
+    "name": "ห้องที่ 3",
+    "file": "room3.jpg"
+  },
+  {
+    "id": 3,
+    "name": "ห้องที่ 4",
+    "file": "room4.jpg"
+  },
+  {
+    "name": "ห้อง 5",
+    "file": "room6.jpg",
+    "id": 4
+  }
+]

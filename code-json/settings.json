@@ -1,0 +1,35 @@
+{
+  "camera": {
+    "fov": 80,
+    "zoom": 1.2,
+    "near": 0.4,
+    "far": 1000
+  },
+  "controls": {
+    "lockHorizontal": true,
+    "rotateSpeed": -0.25,
+    "enableZoom": true,
+    "autoRotateSpeed": 0.4
+  },
+  "hotspot": {
+    "yawOffset": 0,
+    "invertYaw": true,
+    "frontDotThreshold": 0.15,
+    "showMarginPx": 60
+  },
+  "pano": {
+    "mode": "auto",
+    "sphere": {
+      "radius": 500,
+      "hotspotRadius": 420,
+      "widthSegments": 128,
+      "heightSegments": 96
+    },
+    "cylinder": {
+      "radius": 260,
+      "height": 320,
+      "radialSegments": 192,
+      "hotspotRadius": 240
+    }
+  }
+}

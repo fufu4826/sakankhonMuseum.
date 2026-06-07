@@ -1,0 +1,28 @@
+{
+  "name": "musim",
+  "version": "1.0.0",
+  "description": "",
+  "main": "code-js/server.js",
+  "scripts": {
+    "start": "node code-js/server.js",
+    "dev": "node code-js/server.js",
+    "smoke-test": "node scripts/smoke-test.js",
+    "audit-obj-models": "node scripts/audit-obj-models.js",
+    "model-upload-smoke": "node scripts/model-upload-api-smoke.js",
+    "obj-browser-smoke": "node scripts/obj-browser-smoke.js",
+    "repair-obj-materials": "node scripts/repair-obj-materials.js",
+    "test": "npm run smoke-test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@google/model-viewer": "^4.2.0",
+    "express": "^5.2.1",
+    "fbx2gltf": "^0.9.7-p1",
+    "multer": "^2.1.1",
+    "obj2gltf": "^3.2.0",
+    "three": "^0.182.0"
+  }
+}
